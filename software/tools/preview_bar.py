@@ -5,8 +5,8 @@ tuples.  This draws the real 176-LED strip over a real keyboard, using the *actu
 firmware code paths -- `notemap.note_to_leds` and `colors.pair_colors` -- so what you see
 is what the bar would light, not an illustration of it.
 
-    python tools/preview_bar.py                  -> tools/preview_bar.html
-    python tools/preview_bar.py --out other.html
+    python software/tools/preview_bar.py                  -> software/tools/preview_bar.html
+    python software/tools/preview_bar.py --out other.html
 
 It is a decision aid, not a simulator: a screen cannot reproduce a diffused emitter seen
 in peripheral vision, and the black-key gain (D-17) is an unmeasured assumption.  Use it
@@ -21,15 +21,15 @@ import os
 import sys
 
 sys.path.insert(
-    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "firmware", "src")
+    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "firmware", "src")
 )
 
 from fingerlight import colors  # noqa: E402
 from fingerlight.lightscore import load  # noqa: E402
 from fingerlight.notemap import StripSettings, note_to_leds  # noqa: E402
 
-_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-EXAMPLES = os.path.join(_ROOT, "lightscore", "examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+EXAMPLES = os.path.join(_ROOT, "software", "lightscore", "examples")
 
 WHITE_PCS = (0, 2, 4, 5, 7, 9, 11)
 FINGER_NAMES = {1: "thumb", 2: "index", 3: "middle", 4: "ring", 5: "little"}

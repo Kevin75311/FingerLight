@@ -14,7 +14,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
-REPO = os.path.dirname(APP)
+REPO = os.path.dirname(os.path.dirname(APP))
 sys.path.insert(0, os.path.join(REPO, "firmware", "src"))
 sys.path.insert(0, APP)
 
@@ -23,7 +23,7 @@ from fingerlight.notemap import note_to_leds  # noqa: E402
 
 import engine as E  # noqa: E402
 
-EXAMPLES = os.path.join(REPO, "lightscore", "examples")
+EXAMPLES = os.path.join(REPO, "software", "lightscore", "examples")
 DEMO = os.path.join(APP, "demo_scores")
 SCALE = "examples/c-major-scale-rh"
 CHORDS = "examples/two-hand-chords"
@@ -88,7 +88,7 @@ def test_library_lists_examples_and_demos(eng):
 def test_uncompiled_and_broken_files_are_listed_not_hidden(tmp_path, clock):
     d = tmp_path / "scores"
     d.mkdir()
-    (d / "etude.musicxml").write_text("<score/>", encoding="utf-8")
+    (d / "etude.musicxml").write_text("<software/score/>", encoding="utf-8")
     (d / "broken.lightscore.json").write_text('{"format": "lightscore"}', encoding="utf-8")
     e = E.Engine(str(tmp_path), [("scores", str(d))], clock=clock)
     by = {x.title if x.status != "ready" else x.id: x for x in e.library}

@@ -1,4 +1,4 @@
-/* PC preview: draws the 176-LED bar and the 88 keys at true scale from data/led_map.json,
+/* PC preview: draws the 176-LED bar and the 88 keys at true scale from firmware/config/led_map.json,
  * lights the LEDs from the server's state, and turns clicks / computer keys into notes.
  */
 "use strict";

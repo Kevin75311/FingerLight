@@ -1,7 +1,7 @@
 """Independent check of the generated scene. Run it after make_scene.py.
 
-    python sim/verify_scene.py
-    python sim/verify_scene.py --canary     # prove the checks can fail
+    python software/sim/verify_scene.py
+    python software/sim/verify_scene.py --canary     # prove the checks can fail
 
 It re-derives everything from the compiled MuJoCo model and the STL files on
 disk; it does not import make_scene, so a bug in make_scene's own arithmetic
@@ -22,10 +22,10 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
 ASSETS = os.path.join(HERE, "assets")
 SCENE = os.path.join(HERE, "scene.xml")
-LED_MAP = os.path.join(ROOT, "data", "led_map.csv")
+LED_MAP = os.path.join(ROOT, "firmware", "config", "led_map.csv")
 
 M1_OCTAVE_MM = 164.8          # docs/hardware.md, measured 2026-09-15
 KEY_DIP_MM = 10.0             # key travel at the front tip, set in make_scene.py
@@ -234,10 +234,10 @@ def main():
     # identical at tessellation tolerances of 0.25, 0.05 and 0.01 mm, so it is
     # in the model, not in the mesh. The check exists to catch a key that has
     # *moved*, so the bound sits just above the replica's own jitter.
-    rep.check("white pitch uniform", steps.ptp() < 0.5,
+    rep.check("white pitch uniform", np.ptp(steps) < 0.5,
               "left edges %.4f..%.4f mm over 51 gaps (spread %.4f, CAD's own is "
-              "0.324); centres spread %.4f" % (steps.min(), steps.max(), steps.ptp(),
-                                               csteps.ptp()))
+              "0.324); centres spread %.4f" % (steps.min(), steps.max(), np.ptp(steps),
+                                               np.ptp(csteps)))
 
     # 4. the LED bar: count, pitch, and where index 0 starts
     leds = []
@@ -253,7 +253,7 @@ def main():
     rep.check("LED count", len(leds) == 176, "%d led geoms" % len(leds))
     rep.check("LED pitch", len(leds) > 1 and abs(dx.mean() - LED_PITCH_MM) < 1e-3,
               "mean %.5f mm, spread %.2e mm (design %.5f)"
-              % (dx.mean(), dx.ptp(), LED_PITCH_MM))
+              % (dx.mean(), np.ptp(dx), LED_PITCH_MM))
     # The tape's pitch is fixed, so "aligned to both edges" means the largest
     # whole number of LEDs that fits, with the leftover split evenly.
     tape_left = xs[0] - LED_PITCH_MM / 2
@@ -335,7 +335,7 @@ def main():
 
     # 6b. does each note's primary LED actually sit over that key?
     # This is the one check that crosses the two worlds: LED x comes from the
-    # scene, the key it should light comes from data/led_map.csv, and the key's
+    # scene, the key it should light comes from firmware/config/led_map.csv, and the key's
     # own position comes from the CAD. The comparison is made at the key TAIL
     # centre (rear 20 mm), because that is the line the note->LED map is built
     # on -- a white key's head is notched and its bbox centre is not its pitch.
@@ -373,7 +373,7 @@ def main():
             worst = (r["name"], lx - cad, lx - design, design - cad)
     quant, geom, total = np.array(quant), np.array(geom), np.array(total)
 
-    # Where does data/led_map.csv think the tape starts? Each note gives an
+    # Where does firmware/config/led_map.csv think the tape starts? Each note gives an
     # estimate; the median cancels the +-half-pitch quantisation. If it does not
     # match where the tape actually is, the firmware will light the wrong LED --
     # this is the check that couples the sim's layout to the shipped map.
@@ -399,7 +399,7 @@ def main():
               "%d/%d notes light the LED nearest their key, %d are one index off, "
               "worst %d; tape starts %+.2f mm from A0's left edge and the map implies "
               "%+.2f mm (%.2f mm = %.2f pitches). Fix if this fails: re-run "
-              "tools/gen_map.py --origin, or make_scene.py --align map"
+              "software/tools/gen_map.py --origin, or make_scene.py --align map"
               % (exact, len(off_by), int((np.abs(off_by) == 1).sum()),
                  int(np.abs(off_by).max()), actual, implied, delta, delta / LED_PITCH_MM))
     rep.check("CAD keys vs M1 model", np.abs(geom).max() < 6.0,

@@ -1,4 +1,4 @@
-"""Write lightscore v1 (``lightscore/schema/lightscore-v1.schema.json``) from
+"""Write lightscore v1 (``software/lightscore/schema/lightscore-v1.schema.json``) from
 :class:`~fingerlight_score.notes.FingeredNote`\\ s.
 
 Field mapping is direct -- lightscore's short keys (t/d/p/h/f/stf/v) are exactly

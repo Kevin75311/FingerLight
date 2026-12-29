@@ -12,7 +12,7 @@ Dependency choice: **numpy only**.  scipy was considered and rejected -- everyth
 is an rfft and a handful of peak look-ups in a magnitude spectrum, which is a few lines
 of numpy and does not need scipy.signal's filter-design machinery.  Skipping scipy keeps
 the Pi-side dependency footprint smaller for no loss of capability.  Whether the *compute
-budget* fits on a Zero 2 W is a separate, measured question -- see `tools/bench_audio.py`
+budget* fits on a Zero 2 W is a separate, measured question -- see `software/tools/bench_audio.py`
 and [[audio-verification-benchmark]] in the vault; do not assume it from this file alone.
 
 Algorithm

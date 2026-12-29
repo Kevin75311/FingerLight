@@ -1,9 +1,9 @@
 """STEP -> STL asset builder for the MuJoCo sim.
 
-    python sim/build_assets.py --part piano
-    python sim/build_assets.py --part strip
+    python software/sim/build_assets.py --part piano
+    python software/sim/build_assets.py --part strip
 
-Writes one STL per part into `sim/assets/`, plus a manifest that make_scene.py
+Writes one STL per part into `software/sim/assets/`, plus a manifest that make_scene.py
 reads. STLs are written in millimetres (MuJoCo scales by 0.001 on load).
 
 Tessellation goes through cascadio, which is OpenCASCADE's own `BRepMesh`, and
@@ -41,8 +41,8 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-CAD = os.path.join(ROOT, "hardware", "cad")
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
+CAD = os.path.join(ROOT, "hardware", "mechanical", "cad")
 ASSETS = os.path.join(HERE, "assets")
 
 STEPS = {
@@ -134,7 +134,7 @@ def group_strip(parts):
     extra = {
         "cad_led_count": len(pcb_x),
         "cad_module_pitch_mm": float(np.median(pitches)),
-        "cad_module_pitch_spread_mm": float(pitches.ptp()),
+        "cad_module_pitch_spread_mm": float(np.ptp(pitches)),
         "cad_strip_bbox": {
             "min": [float(min(m.bounds[0][i] for _, m in parts)) for i in range(3)],
             "max": [float(max(m.bounds[1][i] for _, m in parts)) for i in range(3)],

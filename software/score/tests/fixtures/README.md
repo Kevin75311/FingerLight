@@ -24,7 +24,7 @@ MS="C:/Program Files/MuseScore 4/bin/MuseScore4.exe"
 "$MS" grand-staff-src.musicxml -o grand-staff.mxl
 ```
 
-Read the MIDI back with `python score/tests/midi_ground_truth.py grand-staff.mid`
+Read the MIDI back with `python software/score/tests/midi_ground_truth.py grand-staff.mid`
 (a ~70-line SMF reader written for this purpose, independent of the MusicXML path).
 
 ## What the score deliberately exercises
@@ -143,5 +143,5 @@ the bass notes (C2/G2/C3, MIDI 36/43/48).
 Expected result **without** cleanup (`parse_musicxml` on the raw fixture directly): only
 6 notes (`P1`'s treble line -- `_select_part` picks the first part with notes and warns
 about the ignored one), **0** notes on staff 2 -- the entire bass part silently missing.
-`score/tests/test_omr.py::test_without_cleanup_the_fixture_parses_wrong` pins this as a
+`software/score/tests/test_omr.py::test_without_cleanup_the_fixture_parses_wrong` pins this as a
 negative control, so the cleanup is proven load-bearing rather than cosmetic.

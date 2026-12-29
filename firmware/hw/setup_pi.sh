@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Raspberry Pi 5 setup for the Finger_Light bar (D-27, D-28).
 #
-#   bash tools/hw/setup_pi.sh            # show what it would do
-#   bash tools/hw/setup_pi.sh --apply    # actually do it
+#   bash firmware/hw/setup_pi.sh            # show what it would do
+#   bash firmware/hw/setup_pi.sh --apply    # actually do it
 #
 # Idempotent, and prints every change. Nothing here needs the strip connected.
 # Target: Raspberry Pi OS (64-bit) on a Pi 5 -- Trixie (Debian 13, the current release
@@ -29,7 +29,7 @@ grep -q "Raspberry Pi 5" /proc/device-tree/model 2>/dev/null \
   || echo "  NOTE: not a Pi 5 -- the SPI LED path still works, the rest of this is generic."
 
 say "1. Packages"
-# python3-spidev      : the LED driver (tools/hw/ws2812_spi.py)
+# python3-spidev      : the LED driver (firmware/hw/ws2812_spi.py)
 # python3-rtmidi      : MIDI backend; pulls mido's dependency chain
 # python3-mido        : MIDI message parsing
 # python3-numpy       : mic analysis, and the note map tooling
@@ -91,8 +91,8 @@ echo "  Capture devices:"; arecord -l 2>/dev/null | sed 's/^/    /' || echo "   
 say "Next"
 cat <<'TXT'
   1. reboot if SPI or the buffer changed
-  2. python3 tools/hw/preflight.py          # must be all PASS before wiring
+  2. python3 firmware/hw/preflight.py          # must be all PASS before wiring
   3. wire it up, then:
-     python3 tools/hw/led_test.py stages
+     python3 firmware/hw/led_test.py stages
   4. docs/build.md has the full order of operations and what each stage proves.
 TXT

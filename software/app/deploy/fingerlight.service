@@ -1,15 +1,18 @@
-# Finger_Light app server.  A template: app/deploy/install_app.sh fills in the user
+# Finger_Light app server.  A template: software/app/deploy/install_app.sh fills in the user
 # and the repo path, so do not copy this file into /etc by hand.
 [Unit]
 Description=Finger_Light app (touchscreen UI, LED bar, MIDI)
 After=network.target sound.target
 
 [Service]
-# The user's own groups apply (spi, gpio, audio -- added by tools/hw/setup_pi.sh).
+# The user's own groups apply (spi, gpio, audio -- added by firmware/hw/setup_pi.sh;
+# video -- added by firmware/hw/setup_screen_sleep.sh, for the backlight).
 User=@USER@
 WorkingDirectory=@REPO@
 Environment=PYTHONUNBUFFERED=1 PYTHONUTF8=1 PYTHONIOENCODING=utf-8
-ExecStart=/usr/bin/python3 @REPO@/app/server.py --host 0.0.0.0 --port 8080
+# ~/.local/bin: basic-pitch and yt-dlp from install_importer.sh
+Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 @REPO@/software/app/server.py --host 0.0.0.0 --port 8080
 Restart=on-failure
 RestartSec=2
 

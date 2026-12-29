@@ -16,6 +16,8 @@ let selected = null;          // library selection
 let handsPick = null;         // library hand filter (null = settings default)
 let lastSummary = null;       // summary id already shown
 let dragging = false;         // brightness slider in use: do not re-render under it
+let jobSeen = null;           // import job id -> last status, for "ready" toasts
+let lastPing = 0;             // throttles the "someone is using the screen" ping
 let fpSide = "L";             // free play, split style: which side the swatches set
 let calCloseArmed = 0;        // calibrate: first Close tap with unsaved changes arms it
 
@@ -105,8 +107,25 @@ function ago(iso) {
 
 // ------------------------------------------------------------------ rendering
 
+function importUrl() {
+  const u = (S.network && S.network.import_urls) || [];
+  return u.length ? u[u.length - 1] : location.origin + "/import";
+}
+
+function renderSleep() {
+  let el = $("#sleep");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "sleep";
+    el.style.cssText = "position:fixed;inset:0;background:#000;z-index:999;display:none;cursor:none";
+    document.body.appendChild(el);
+  }
+  el.style.display = S.screen && S.screen.asleep ? "block" : "none";
+}
+
 function render() {
   if (!S) return;
+  renderSleep();
   // the screen's finger colours are whatever palette the bar is using right now
   const pal = S.palettes[S.settings.palette];
   pal.forEach((c, i) => document.documentElement.style.setProperty("--f" + (i + 1), c));
@@ -140,7 +159,8 @@ function renderLibrary() {
   const lib = S.library;
   if (!lib.length) {
     return '<div class="body empty" style="height:424px"><div class="big-msg">No scores yet</div>' +
-      "<div>Copy <b>*.lightscore.json</b> files into <b>~/.fingerlight/scores</b> on the Pi, then rescan.</div>" +
+      "<div>On a phone on the same Wi-Fi, open <b>" + esc(importUrl()) + "</b><br>" +
+      "and drop in sheet music, MIDI or a recording.</div>" +
       '<button class="btn" data-act="rescan">Rescan</button></div>';
   }
   if (!selected || !lib.some((e) => e.id === selected)) {
@@ -157,7 +177,7 @@ function renderLibrary() {
       if (e.attempts) meta.push(e.attempts + (e.attempts === 1 ? " attempt" : " attempts"));
     } else {
       badge = '<span class="badge' + (e.status === "invalid" ? " bad" : "") + '">' +
-        (e.status === "invalid" ? "invalid" : "not compiled") + "</span>";
+        (e.status === "invalid" ? "invalid" : "not converted") + "</span>";
       meta = [e.detail];
     }
     return '<div class="item' + (e.id === selected ? " on" : "") +
@@ -175,6 +195,7 @@ function renderLibrary() {
     '<div style="display:flex;gap:10px;align-items:center">' +
     '<div class="seg hands">' + hb("both", "both hands") + hb("R", "right") + hb("L", "left") + "</div>" +
     '<button class="btn small ghost" data-act="rescan">Rescan</button>' +
+    '<button class="btn small ghost" data-act="addmusic">Add music</button>' +
     '<div style="flex:1"></div>' +
     '<button class="btn primary" style="min-width:150px" data-act="practise"' +
     (sel && sel.status === "ready" && can(hands) ? "" : " disabled") + ">Practise " + icon("play") + "</button>" +
@@ -427,7 +448,7 @@ function renderSettings() {
     '" aria-label="' + name + ' palette">' + cols.map((c) => '<i style="background:' + c + '"></i>').join("") + "</button>").join("");
   const midiLive = S.inputs.midi.state === "live";
   const b = Math.round(st.brightness * 100);
-  return '<div class="body" style="height:424px"><div class="card rows" style="min-height:0">' +
+  return '<div class="body" style="height:424px"><div class="card rows" style="min-height:0;overflow-y:auto">' +
     '<div class="srow"><div class="k">Practice mode<small>what the bar does when you are late</small></div>' +
     seg("mode", [["wait", "Wait for me"], ["along", "Play along"]]) + "</div>" +
     '<div class="srow"><div class="k">Finger palette<small>' + esc(st.palette) + " &middot; undecided until the bar is built</small></div>" +
@@ -443,6 +464,8 @@ function renderSettings() {
     '<div style="display:flex;align-items:center;gap:14px"><span class="info"><b>' + S.led_offsets.count +
     "</b> " + (S.led_offsets.count === 1 ? "key" : "keys") + ' corrected</span><div style="flex:1"></div>' +
     '<button class="btn small" data-act="calstart">Calibrate keys&hellip;</button></div></div>' +
+    '<div class="srow"><div class="k">Screen sleep<small>dark after this many minutes unused &middot; touch or play to wake</small></div>' +
+    seg("sleep_after_min", [[0, "never"], [2, "2"], [5, "5"], [10, "10"], [30, "30"]]) + "</div>" +
     '<div class="srow"><div class="k">LED bar<small>wire order and timing live in settings.json</small></div>' +
     '<div class="info"><b>' + S.led.count + "</b> LEDs &middot; " + esc(S.led.sink) + " &middot; order <b>" + esc(st.led_order) +
     "</b> &middot; 1-bit <b>" + esc(st.led_one_pattern) + "</b>" + (st.led_mirror ? " &middot; <b>mirrored</b>" : "") + "<br>MIDI: " + esc(S.inputs.midi.detail || S.inputs.midi.state) +
@@ -462,6 +485,7 @@ document.addEventListener("click", async (e) => {
     case "select": selected = d.id; handsPick = null; return render();
     case "hands": handsPick = d.v; return render();
     case "rescan": return api("rescan");
+    case "addmusic": return toast("Add music from a phone: open " + importUrl());
     case "practise": {
       const ok = await api("open", { id: selected, hands: handsPick || S.settings.hands });
       if (ok) go("play");
@@ -520,6 +544,42 @@ document.addEventListener("change", async (e) => {
   await api("settings", { brightness: Number(e.target.value) / 100 });
 });
 
+// -------------------------------------------------------------------- sleep
+
+// The first touch on a dark screen only wakes it -- it must not also press whatever
+// button happens to be under the finger.
+document.addEventListener("pointerdown", (e) => {
+  if (S && S.screen && S.screen.asleep) {
+    e.preventDefault();
+    e.stopPropagation();
+    fetch("/api/wake", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    return;
+  }
+  const now = Date.now();
+  if (now - lastPing > 30000) {       // scrolling the list is use too, even with no API call
+    lastPing = now;
+    fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .catch(() => {});
+  }
+}, true);
+document.addEventListener("click", (e) => {
+  if (S && S.screen && S.screen.asleep) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+function noticeImports(jobs) {
+  const now = {};
+  (jobs || []).forEach((j) => { now[j.id] = j.status; });
+  if (jobSeen !== null) {
+    (jobs || []).forEach((j) => {
+      if (jobSeen[j.id] === j.status) return;
+      if (j.status === "done") toast("\u201c" + (j.title || j.source) + "\u201d is ready in the Library");
+      else if (j.status === "failed") toast("Import failed: " + j.error);
+      else if (!(j.id in jobSeen)) toast("Importing " + (j.title || j.source) + "\u2026");
+    });
+  }
+  jobSeen = now;
+}
+
 // -------------------------------------------------------------------- the feed
 
 function accept(state) {
@@ -531,6 +591,7 @@ function accept(state) {
   }
   if (S === null && state.practice && !state.practice.finished && !location.hash) screen = "play";
   if (state.error && (!S || S.error !== state.error)) toast(state.error);
+  noticeImports(state.imports);
   // the calibration screen owns the bar while it is open: nowhere else to be
   if (state.calibration && screen !== "calibrate") screen = "calibrate";
   else if (!state.calibration && screen === "calibrate") screen = "settings";

@@ -1,8 +1,8 @@
 """Render (or fly around) the MuJoCo scene, with the bar lit by the real firmware.
 
-    python sim/preview.py                      # render every camera to sim/renders/
-    python sim/preview.py --cue "C4:R:1,E4:R:2,G4:R:3"
-    python sim/preview.py --viewer             # interactive window
+    python software/sim/preview.py                      # render every camera to software/sim/renders/
+    python software/sim/preview.py --cue "C4:R:1,E4:R:2,G4:R:3"
+    python software/sim/preview.py --viewer             # interactive window
 
 The lighting is not faked here. `--cue` goes through
 `fingerlight.notemap.note_to_leds` and `fingerlight.colors.pair_colors`, the same
@@ -23,7 +23,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
 SCENE = os.path.join(HERE, "scene.xml")
 RENDERS = os.path.join(HERE, "renders")
 sys.path.insert(0, os.path.join(ROOT, "firmware", "src"))

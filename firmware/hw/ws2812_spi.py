@@ -20,7 +20,7 @@ comfortably inside spidev's stock 4096-byte limit. (Libraries that spell a bit
 with eight SPI bits need 4224 bytes and therefore a bigger `spidev.bufsiz` --
 worth knowing if you swap this out for `neopixel_spi`.)
 
-No Pi is needed to check the encoder: `python tools/hw/ws2812_spi.py --selftest`
+No Pi is needed to check the encoder: `python firmware/hw/ws2812_spi.py --selftest`
 runs it against hand-derived expectations.
 """
 

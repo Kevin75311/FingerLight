@@ -1,8 +1,8 @@
 """Is the piano talking to the Pi, and is anything being dropped?
 
-    python tools/hw/midi_test.py ports          # what the Pi can see
-    python tools/hw/midi_test.py watch          # print every event, with gaps
-    python tools/hw/midi_test.py latency        # play 20 notes, read the spread
+    python firmware/hw/midi_test.py ports          # what the Pi can see
+    python firmware/hw/midi_test.py watch          # print every event, with gaps
+    python firmware/hw/midi_test.py latency        # play 20 notes, read the spread
 
 The PX-S1100's USB TO HOST socket is a device port, so the Pi is the host: one
 cable into any Pi 5 USB-A port, no adapter, no hub (D-27). If `ports` shows

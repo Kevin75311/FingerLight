@@ -1,9 +1,9 @@
 """Press every key A0..C8 in turn and light the LEDs that key owns.
 
-    python sim/keysweep.py                    # live viewer, walks the keyboard
-    python sim/keysweep.py --selftest         # headless, asserts every step
-    python sim/keysweep.py --frames sim/renders/sweep --fps 12
-    python sim/keysweep.py --notes C4,E4,G4 --hold 600
+    python software/sim/keysweep.py                    # live viewer, walks the keyboard
+    python software/sim/keysweep.py --selftest         # headless, asserts every step
+    python software/sim/keysweep.py --frames software/sim/renders/sweep --fps 12
+    python software/sim/keysweep.py --notes C4,E4,G4 --hold 600
 
 This is the end-to-end check of the whole cue path in one loop: for each MIDI
 note it commands that key's actuator down, asks the *firmware*
@@ -30,7 +30,7 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
 SCENE = os.path.join(HERE, "scene.xml")
 sys.path.insert(0, os.path.join(ROOT, "firmware", "src"))
 sys.path.insert(0, HERE)
@@ -113,7 +113,7 @@ class Rig:
             self.tip_idx[midi] = np.nonzero(w[:, 1] < w[:, 1].min() + 2.0)[0]
         self.rest_tip = {m: self.tip_z(m) for m in self.act}
         # The light-field model works in the DESIGN frame (x = 0 at A0's left
-        # edge, the frame data/led_map.json is written in); the scene is in world
+        # edge, the frame firmware/config/led_map.json is written in); the scene is in world
         # millimetres. Sampling the field at world x put the glow ~613 mm away,
         # off the end of the bar, and the diffuser rendered dark everywhere.
         import json
@@ -196,7 +196,7 @@ class Rig:
 
         mode="pair"     - what the firmware ships today: the fixed (hand, finger)
                           pixel pair, hand colour and finger colour.
-        mode="weighted" - the continuous model in sim/lightfield.py: the key's
+        mode="weighted" - the continuous model in software/sim/lightfield.py: the key's
                           slot blurred by the diffuser, 2-4 LEDs, one colour for
                           every key so the shapes can be compared.
         """
@@ -432,7 +432,7 @@ def main():
     ap.add_argument("--palette", default=None)
     ap.add_argument("--light", choices=["pair", "weighted"], default="pair",
                     help="pair: today's two-pixel hand/finger map; "
-                         "weighted: the continuous model in sim/lightfield.py")
+                         "weighted: the continuous model in software/sim/lightfield.py")
     ap.add_argument("--diffuser", action="store_true",
                     help="show the diffuser surface lit by the summed light field")
     ap.add_argument("--loop", action="store_true")

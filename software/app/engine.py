@@ -48,6 +48,7 @@ from fingerlight.lightscore import load as load_score
 from fingerlight.notemap import MIDI_MAX, MIDI_MIN, StripSettings, get_note_position
 from fingerlight.notemap import note_to_leds
 from fingerlight.practice import PracticeSession
+from fingerlight.screen import SLEEP_CHOICES, IdleTimer, NullBacklight
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 FINGER_NAMES = {1: "thumb", 2: "index", 3: "middle", 4: "ring", 5: "little"}
@@ -80,6 +81,7 @@ DEFAULT_SETTINGS = {
     "hands": "both",         # library default: "both" | "L" | "R"
     "led_order": "GRB",      # wire order, from `led_test.py order`
     "led_one_pattern": "1110",  # SPI bit pattern for a logical 1, from bench stage 3
+    "sleep_after_min": 10,   # blank the screen after this long unused; 0 = never
     "led_mirror": False,     # True when the strip's data input is at the C8 end
     # free play (fingerlight.freeplay.Look)
     "fp_style": "solid",     # "solid" | "split" | "rainbow" | "velocity"
@@ -241,7 +243,7 @@ def scan_library(dirs: list[tuple[str, str]]) -> list[LibraryEntry]:
             elif low.endswith(SOURCE_SUFFIXES):
                 out.append(LibraryEntry(
                     "%s/%s" % (label, fn), path, fn, "source",
-                    "not compiled -- run the score compiler on the PC"))
+                    "not converted yet -- use Import (phone: /import) or the score compiler"))
     return out
 
 
@@ -346,6 +348,12 @@ class Engine:
         }
         self._pixels: dict[int, tuple[int, int, int]] = {}
         self._attempt_no = 0
+        # screen sleep (fingerlight.screen): the server swaps in a real backlight
+        self.idle = IdleTimer(self.settings["sleep_after_min"] * 60, clock=self.clock)
+        self.backlight = NullBacklight()
+        # filled in by the server: import jobs (importer.py) and the LAN address
+        self.imports_provider = None
+        self.network: dict = {}
         self.freeplay = FreePlay()
         self.recent: deque[int] = deque(maxlen=RECENT_NOTES)
         self.calib: Calibration | None = None
@@ -359,6 +367,34 @@ class Engine:
         self.version += 1
         self._render_leds()
         self._changed.notify_all()
+
+    def notify(self) -> None:
+        """Push a fresh snapshot to every screen (used by the importer thread)."""
+        with self._lock:
+            self._bump()
+
+    # ------------------------------------------------------------------ sleep
+
+    def _set_backlight(self, on: bool) -> None:
+        try:
+            (self.backlight.on if on else self.backlight.off)()
+        except Exception as exc:        # a missing permission must not take the app down
+            self.error = "screen %s failed: %s" % ("wake" if on else "sleep", exc)
+
+    def activity(self) -> None:
+        """Any use at all: a key, a touch, a request.  Wakes the screen if it slept."""
+        with self._lock:
+            if self.idle.poke():
+                self._set_backlight(True)
+                self._pixels = {}            # re-send the bar
+                self._bump()
+
+    def sleep_now(self) -> None:
+        with self._lock:
+            if not self.idle.asleep:
+                self.idle.asleep = True
+                self._set_backlight(False)
+                self._bump()
 
     def wait_for_change(self, seen: int, timeout: float) -> int:
         with self._changed:
@@ -391,7 +427,8 @@ class Engine:
         return self.freeplay.frame(self.clock(), self._look, self.strip)
 
     def _render_leds(self) -> None:
-        pixels = self._frame()
+        # the bar sleeps with the screen
+        pixels = {} if self.idle.asleep else self._frame()
         if pixels == self._pixels:
             return
         self._pixels = dict(pixels)
@@ -421,6 +458,8 @@ class Engine:
             return value
         if key == "led_one_pattern" and value in ("1110", "1100"):
             return value
+        if key == "sleep_after_min" and int(value) in SLEEP_CHOICES:
+            return int(value)
         if key == "led_mirror":
             return _bool(value)
         if key == "fp_style" and value in FREEPLAY_STYLES:
@@ -457,6 +496,8 @@ class Engine:
                     self._rewind_clock(a)
             if key == "brightness" and self.led_sink is not None:
                 self._pixels = {}           # force a re-send at the new level
+            if key == "sleep_after_min":
+                self.idle.timeout_s = self.settings[key] * 60
             if key.startswith("fp_"):
                 self._look = self._make_look()
             self._bump()
@@ -630,6 +671,10 @@ class Engine:
             pitch = int(pitch)
             if not 21 <= pitch <= 108:
                 return None
+            if on and self.idle.asleep:
+                self.activity()             # a key wakes the screen ...
+            elif on:
+                self.idle.poke()
             now = self.clock()
             if not on:
                 self.held.discard(pitch)
@@ -715,6 +760,11 @@ class Engine:
         with self._lock:
             self._tick_freeplay()
             a = self.attempt
+            busy = bool(a and a.mode == "along" and a.running and not a.ended
+                        and not a.session.finished)
+            if self.idle.update(busy=busy):
+                self._set_backlight(False)
+                self._bump()
             if (a is None or a.ended or a.mode != "along" or not a.running
                     or a.session.finished):
                 return
@@ -964,6 +1014,10 @@ class Engine:
                 "practice": self._practice_state(),
                 "summary": self.summary,
                 "error": self.error,
+                "screen": {"asleep": self.idle.asleep,
+                           "backlight": getattr(self.backlight, "describe", lambda: "none")()},
+                "imports": self.imports_provider() if self.imports_provider else [],
+                "network": self.network,
                 "library": [self._entry_state(e) for e in self.library],
             }
 

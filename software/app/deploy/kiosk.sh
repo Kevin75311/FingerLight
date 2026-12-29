@@ -14,7 +14,7 @@ done
 
 BROWSER="$(command -v chromium || command -v chromium-browser)"
 if [[ -z "$BROWSER" ]]; then
-  echo "kiosk.sh: no chromium on PATH -- run tools/hw/setup_pi.sh --apply" >&2
+  echo "kiosk.sh: no chromium on PATH -- run firmware/hw/setup_pi.sh --apply" >&2
   exit 1
 fi
 

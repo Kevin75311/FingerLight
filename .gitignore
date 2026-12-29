@@ -11,14 +11,21 @@ wpa_supplicant*.conf
 secrets.*
 
 # Third-party reference clone (has its own git history; see docs/provenance.md)
-external/
+software/external/
 
 # Vendor CAD over GitHub's 100 MB file limit
-hardware/cad/Casio_PX-S1100_detailed.step
+hardware/mechanical/cad/Casio_PX-S1100_detailed.step
 
-# Generated simulation output (regenerate with sim/*.py)
-sim/renders/
-sim/assets/_cache/
+# Working copies: the public parts list is hardware/bom.csv; films are too large for git
+*BOM.xlsx
+media/
+_reorg_incoming/
+_to_delete/
+reorganize.ps1
+
+# Generated simulation output (regenerate with software/sim/*.py)
+software/sim/renders/
+software/sim/assets/_cache/
 
 # Python
 __pycache__/

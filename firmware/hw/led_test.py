@@ -1,21 +1,21 @@
 """Staged bring-up for the LED bar. Run the stages in order; stop at the first failure.
 
-    python tools/hw/led_test.py stages          # what each stage proves
-    python tools/hw/led_test.py first           # LED 0 only, dim red
-    python tools/hw/led_test.py walk --ms 40    # one lit LED runs the length
-    python tools/hw/led_test.py count           # light 0, the middle, and the last
-    python tools/hw/led_test.py order           # R then G then B, whole strip
-    python tools/hw/led_test.py current --pct 25
-    python tools/hw/led_test.py map C4 E4 G4    # notes, through the real firmware map
-    python tools/hw/led_test.py sweep           # every note A0..C8, in order
+    python firmware/hw/led_test.py stages          # what each stage proves
+    python firmware/hw/led_test.py first           # LED 0 only, dim red
+    python firmware/hw/led_test.py walk --ms 40    # one lit LED runs the length
+    python firmware/hw/led_test.py count           # light 0, the middle, and the last
+    python firmware/hw/led_test.py order           # R then G then B, whole strip
+    python firmware/hw/led_test.py current --pct 25
+    python firmware/hw/led_test.py map C4 E4 G4    # notes, through the real firmware map
+    python firmware/hw/led_test.py sweep           # every note A0..C8, in order
 
-    python tools/hw/led_test.py fx              # light show: every effect, 10 s each
-    python tools/hw/led_test.py fx fire --secs 60   # rainbow comet fire twinkle ripple keys
+    python firmware/hw/led_test.py fx              # light show: every effect, 10 s each
+    python firmware/hw/led_test.py fx fire --secs 60   # rainbow comet fire twinkle ripple keys
 
 Every stage prints what you should SEE. If what you see differs, that is the
 finding -- the strip is telling you which assumption is wrong.
 
-Defaults come from `data/led_map.json` (176 LEDs), so the count is never retyped.
+Defaults come from `firmware/config/led_map.json` (176 LEDs), so the count is never retyped.
 Brightness defaults to 15% because a bare 176-LED strip at full white pulls ~10 A
 and this is a bench test, not a light show.
 """
@@ -52,7 +52,7 @@ STAGES = [
 
 def led_count(default=176):
     try:
-        with open(os.path.join(ROOT, "data", "led_map.json"), "rb") as f:
+        with open(os.path.join(ROOT, "firmware", "config", "led_map.json"), "rb") as f:
             return int(json.load(f)["led_count"])
     except Exception:
         return default
@@ -451,7 +451,7 @@ def main():
         print("Run these in order. Each one proves something the next one assumes.\n")
         for name, proves in STAGES:
             print("  %-8s %s" % (name, proves))
-        print("\nDefault strip length: %d LEDs (from data/led_map.json)" % args.n)
+        print("\nDefault strip length: %d LEDs (from firmware/config/led_map.json)" % args.n)
         return 0
 
     print("stage %s -- %d LEDs, %s%s, %.0f%% brightness, %.1f MHz"
@@ -464,7 +464,7 @@ def main():
         raise SystemExit(
             "cannot import the SPI driver (%s).\n"
             "  On the Pi:  sudo apt install python3-spidev, and enable SPI\n"
-            "              (tools/hw/setup_pi.sh does both)\n"
+            "              (firmware/hw/setup_pi.sh does both)\n"
             "  Elsewhere:  add --dry-run to rehearse the stage and read the numbers\n"
             "              it would send." % e)
     try:

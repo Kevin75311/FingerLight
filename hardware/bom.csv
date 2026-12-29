@@ -1,0 +1,25 @@
+#,Item,Spec,Qty,Unit USD,Ext. USD,Vendor,Category,Price basis,Sponsor,Link,Notes
+1,Raspberry Pi 5,4 GB,1,110.00,110.00,Amazon,Compute,list price,,https://www.amazon.com/dp/B0CK3L9WD3,Raspberry Pi list price after the Apr 2026 increase
+2,Raspberry Pi Active Cooler,"Official, for Pi 5",1,5.00,5.00,Pi reseller,Compute,estimate,,,Case v3 clearances assume it; skip if your Pi already has one
+3,microSD card,"32 GB, A1 or A2",1,8.00,8.00,Any,Compute,estimate,,,
+4,"5"" DSI capacitive touchscreen","800×480, Pi 5 version with holder",1,28.32,28.32,AliExpress,Display & input,paid,,https://www.aliexpress.com/item/3256812816347183.html,Confirm it ships the Pi 5 22-pin FPC cable
+5,USB mini microphone,"Driver-free, buttonhole",1,2.64,2.64,AliExpress,Display & input,paid,,https://www.aliexpress.com/item/2255801096405778.html,Backup note input for instruments without MIDI
+6,USB-A to USB-B cable,Pi to piano USB TO HOST,1,5.00,5.00,Any,Display & input,estimate,,,Check the piano's USB TO HOST socket
+7,Enclosed switching PSU,"5 V, 10 A, 50 W",1,7.01,7.01,AliExpress,Power,paid,,https://www.aliexpress.com/item/3256807161025414.html,Feeds the LED bus and the Pi
+8,Right-angle USB-C pigtail,"USB-C male, 90°, to bare wires, 5 A",1,4.00,4.00,AliExpress,Power,estimate,,,Pi power from the PSU terminals; plug must stay within 8.5 mm of the Pi's edge (case v3)
+9,AC mains cord,"3-core 18 AWG, US plug, bare leads",1,6.00,6.00,Any,Power,estimate,,,Enters through the PG7 gland
+10,PG7 cable gland,"Nylon, 3–6.5 mm cord",1,1.00,1.00,Any,Power,estimate,,,"Right end cap, Ø12.5 hole"
+11,WS2812B LED strip,"144 LED/m, 1 m, 5 V",2,10.99,21.98,Amazon,LED bar,estimate,,https://www.amazon.com/dp/B09MKSVV5H,176 LEDs cut from the 2 m (1222 mm span)
+12,Silicone neon tube T0515,"Milky matte, for 12 mm strip, 3 m",1,11.38,11.38,AliExpress,LED bar,paid,,https://www.aliexpress.com/item/3256808598714563.html,Diffuser
+13,Logic level shifter,"Bi-directional, 4-channel, pack of 5",1,2.05,2.05,AliExpress,LED bar,paid,,https://www.aliexpress.com/item/3256807345671523.html,Check: the wiring diagram and the case cradle assume the 8-channel TXS0108E (HW-221)
+14,Electrolytic capacitor,"1000 µF, ≥10 V",1,0.50,0.50,Any,LED bar,estimate,,,C1 across the 5 V bus at LED 0
+15,Resistor,"330 Ω, ¼ W",1,0.10,0.10,Any,LED bar,estimate,,,R1 in series at DIN
+16,18 AWG silicone wire,"Red and black, ~3 m each",1,8.00,8.00,Any,Wiring,estimate,,,"5 V/GND bus with power injection at LEDs 0, 88 and 175"
+17,Hookup wire and heat shrink,"22–26 AWG, heat shrink, ferrules",1,8.00,8.00,Any,Wiring,estimate,,,
+18,"Duet v3 body, left","MJF PA12-HP nylon, black",1,39.80,39.80,JLC3DP,Case,JLC3DP quote,JLC3DP (sponsor),,3-day build
+19,"Duet v3 body, right","MJF PA12-HP nylon, black",1,54.83,54.83,JLC3DP,Case,JLC3DP quote,JLC3DP (sponsor),,3-day build
+20,Duet v3 lid,"MJF PA12-HP nylon, black",1,14.61,14.61,JLC3DP,Case,JLC3DP quote,JLC3DP (sponsor),,3-day build
+21,JLC3DP shipping,Standard,1,8.66,8.66,JLC3DP,Case,JLC3DP quote,JLC3DP (sponsor),,0.80 kg
+22,Bambu PLA Basic filament,"Black, 1 kg",1,19.99,19.99,Bambu Lab,Case,estimate,,,"Six LED rail segments, printed at home"
+23,M3 fasteners,"4 hex nuts, 4× M3×8 + 2× M3×6 countersunk, 10× M3×12 socket head",1,8.00,8.00,Any,Case,estimate,,,"Body joint, PSU mount, rail joints; one assortment kit covers it"
+24,Silicone bumper feet,"10 mm, self-adhesive",4,0.25,1.00,Any,Case,estimate,,,Recesses under the case

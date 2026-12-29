@@ -1,8 +1,8 @@
 """Does the USB microphone hear the piano? (D-29: it is the no-MIDI backup.)
 
-    python tools/hw/mic_test.py devices
-    python tools/hw/mic_test.py level --seconds 5     # play while this runs
-    python tools/hw/mic_test.py note --seconds 3      # strongest pitch it heard
+    python firmware/hw/mic_test.py devices
+    python firmware/hw/mic_test.py level --seconds 5     # play while this runs
+    python firmware/hw/mic_test.py note --seconds 3      # strongest pitch it heard
 
 Remember what this input is for. With USB-MIDI connected the piano already says
 exactly which key went down and how hard; the mic exists for instruments that

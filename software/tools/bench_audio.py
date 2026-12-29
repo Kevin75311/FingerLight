@@ -25,7 +25,7 @@ import time
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "firmware", "src"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "firmware", "src"))
 from fingerlight.audio import verify_frame, midi_to_freq  # noqa: E402
 
 # --------------------------------------------------------------------- test signal

@@ -4,7 +4,7 @@ Deliberately not the same shape as ``scoreforge.tab.Note`` (seconds, no staff, n
 finger): this module is never allowed to import scoreforge (it depends on
 ``guitarpro``/``basic_pitch`` and pins Python <3.12; the ambient interpreter here is
 3.12.7). ``t_ms``/``d_ms`` in integer milliseconds matches lightscore's native units
-directly (see ``lightscore/schema/lightscore-v1.schema.json``), so ``emit.py`` never
+directly (see ``software/lightscore/schema/lightscore-v1.schema.json``), so ``emit.py`` never
 needs a unit conversion.
 """
 

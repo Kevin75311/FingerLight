@@ -2,16 +2,16 @@
 # Install the Finger_Light app on the Pi: a system service for the server, and a kiosk
 # Chromium on the touchscreen at login.
 #
-#   bash app/deploy/install_app.sh            # show what it would do
-#   bash app/deploy/install_app.sh --apply    # do it
+#   bash software/app/deploy/install_app.sh            # show what it would do
+#   bash software/app/deploy/install_app.sh --apply    # do it
 #
-# Run tools/hw/setup_pi.sh --apply first (packages, SPI, groups).  Idempotent.
+# Run firmware/hw/setup_pi.sh --apply first (packages, SPI, groups).  Idempotent.
 
 set -euo pipefail
 
 APPLY=0
 [[ "${1:-}" == "--apply" ]] && APPLY=1
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 USER_NAME="$(id -un)"
 
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -20,11 +20,11 @@ do_()  { if [[ $APPLY == 1 ]]; then echo "+ $*"; eval "$@"; else echo "  would r
 say "0. Where we are"
 echo "  repo: $REPO"
 echo "  user: $USER_NAME"
-[[ -f "$REPO/app/server.py" ]] || { echo "  app/server.py not found under $REPO"; exit 1; }
+[[ -f "$REPO/software/app/server.py" ]] || { echo "  software/app/server.py not found under $REPO"; exit 1; }
 
 say "1. App server as a system service (starts at boot, restarts on failure)"
 UNIT=/etc/systemd/system/fingerlight.service
-RENDERED="$(sed -e "s|@USER@|$USER_NAME|g" -e "s|@REPO@|$REPO|g" "$REPO/app/deploy/fingerlight.service")"
+RENDERED="$(sed -e "s|@USER@|$USER_NAME|g" -e "s|@REPO@|$REPO|g" -e "s|@HOME@|$HOME|g" "$REPO/software/app/deploy/fingerlight.service")"
 if [[ -f $UNIT ]] && [[ "$(cat "$UNIT")" == "$RENDERED" ]]; then
   echo "  $UNIT is current"
 else
@@ -46,8 +46,13 @@ say "2. Kiosk Chromium at desktop login (labwc)"
 # first time, seed the user file from the system file and then add the kiosk line.
 AUTO_DIR="$HOME/.config/labwc"
 AUTO="$AUTO_DIR/autostart"
-LINE="bash $REPO/app/deploy/kiosk.sh &"
-if [[ -f $AUTO ]] && grep -qF "app/deploy/kiosk.sh" "$AUTO"; then
+LINE="bash $REPO/software/app/deploy/kiosk.sh &"
+# Before the open-source reorganisation the kiosk lived at app/deploy/kiosk.sh; drop
+# that stale line so an upgraded Pi does not try to start a script that moved.
+if [[ -f $AUTO ]] && grep -qE "[^e]/app/deploy/kiosk\.sh" "$AUTO"; then
+  do_ "sed -i -E '\\#[^e]/app/deploy/kiosk\\.sh#d' '$AUTO'"
+fi
+if [[ -f $AUTO ]] && grep -qF "software/app/deploy/kiosk.sh" "$AUTO"; then
   echo "  $AUTO already starts the kiosk"
 else
   do_ "mkdir -p '$AUTO_DIR'"
@@ -56,17 +61,22 @@ else
   fi
   do_ "printf '%s\n' '$LINE' >> '$AUTO'"
 fi
-do_ "chmod +x '$REPO/app/deploy/kiosk.sh'"
+do_ "chmod +x '$REPO/software/app/deploy/kiosk.sh'"
 
 say "3. Scores folder"
-do_ "mkdir -p '$HOME/.fingerlight/scores'"
+do_ "mkdir -p '$HOME/.fingerlight/scores' '$HOME/.fingerlight/midi'"
+
+say "4. Screen sleep and the import service (optional extras)"
+echo "  screen sleep : bash firmware/hw/setup_screen_sleep.sh --apply"
+echo "  import tools : bash software/app/deploy/install_importer.sh --apply"
 
 say "Next"
 cat <<TXT
-  1. Screen blanking off -- from a terminal ON THE PI'S DESKTOP (it edits the labwc
-     session it finds running):   sudo raspi-config nonint do_blanking 1
+  1. Desktop screen blanking off -- the app does its own sleep/wake (Settings > Screen
+     sleep), so the desktop's must not fight it.  From a terminal ON THE PI'S DESKTOP:
+        sudo raspi-config nonint do_blanking 1
   2. Reboot. The panel should come up in the app, full screen.
-  3. From a phone on the same Wi-Fi: http://$(hostname).local:8080/
+  3. From a phone on the same Wi-Fi: http://$(hostname).local:8080/import  (add music)
   4. Logs:     journalctl -u fingerlight -f
      Restart:  sudo systemctl restart fingerlight
      Leave the kiosk: Alt+F4 on a keyboard, or over SSH: pkill -f kiosk.sh; pkill chromium

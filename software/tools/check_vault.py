@@ -15,7 +15,7 @@ import re
 import sys
 from urllib.parse import unquote
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SKIP = (".obsidian", "scoreforge", "__pycache__", "external", ".pytest_cache", ".git")
 # [text](target) and ![alt](target); the target ends at whitespace or the closing paren
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)", re.S)

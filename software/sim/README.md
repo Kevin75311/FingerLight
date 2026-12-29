@@ -1,27 +1,27 @@
 # Part 4 · Simulation — the bar and the piano in MuJoCo
 
-A MuJoCo scene built from the two CAD files in `hardware/cad/`, lit by the real
+A MuJoCo scene built from the two CAD files in `hardware/mechanical/cad/`, lit by the real
 firmware. It exists so the cue path (score → note → LED → colour) can be watched
 end to end before the bar is built, and so the note→LED map can be checked
 against the instrument's own geometry rather than against a spreadsheet.
 
 ```
-python sim/build_assets.py --part piano     # STEP -> STL, ~25 s
-python sim/build_assets.py --part strip     # STEP -> STL, ~2 s
-python sim/make_scene.py                    # -> sim/scene.xml + assets/keymap.json
-python sim/verify_scene.py                  # 16 checks
-python sim/make_scene.py --align map        # strip where led_map.csv expects it
-python sim/preview.py --cue "C4:R:1,E4:R:2,G4:R:3,C3:L:5"
-python sim/preview.py --viewer              # interactive, static
-python sim/play.py                          # live viewer, plays a light-score
-python sim/play.py --selftest               # headless playback with assertions
-python sim/keysweep.py                      # press every key A0..C8 in turn
-python sim/keysweep.py --selftest           # the same sweep, asserted, headless
-python sim/keysweep.py --light weighted --diffuser      # the continuous model
-python sim/lightfield.py                    # its measured blob metrics
+python software/sim/build_assets.py --part piano     # STEP -> STL, ~25 s
+python software/sim/build_assets.py --part strip     # STEP -> STL, ~2 s
+python software/sim/make_scene.py                    # -> software/sim/scene.xml + assets/keymap.json
+python software/sim/verify_scene.py                  # 16 checks
+python software/sim/make_scene.py --align map        # strip where led_map.csv expects it
+python software/sim/preview.py --cue "C4:R:1,E4:R:2,G4:R:3,C3:L:5"
+python software/sim/preview.py --viewer              # interactive, static
+python software/sim/play.py                          # live viewer, plays a light-score
+python software/sim/play.py --selftest               # headless playback with assertions
+python software/sim/keysweep.py                      # press every key A0..C8 in turn
+python software/sim/keysweep.py --selftest           # the same sweep, asserted, headless
+python software/sim/keysweep.py --light weighted --diffuser      # the continuous model
+python software/sim/lightfield.py                    # its measured blob metrics
 ```
 
-`sim/scene.xml`, `sim/assets/*` and `sim/renders/*` are **generated**. Fix
+`software/sim/scene.xml`, `software/sim/assets/*` and `software/sim/renders/*` are **generated**. Fix
 `make_scene.py`, never the XML.
 
 ## What is in the scene
@@ -33,7 +33,7 @@ python sim/lightfield.py                    # its measured blob metrics
 | Key bodies | `key_A0` … `key_C8`, named for the MIDI note they sound |
 | Key action | one hinge + position actuator each: `j_key_C4`, `act_key_C4` |
 | Bar | the CAD's own 7 mm WS2812 module, tiled 176x at 6.9444 mm, centred on the keyboard |
-| LED geoms | `led_000` … `led_175` — index n **is** index n of `data/led_map.csv` |
+| LED geoms | `led_000` … `led_175` — index n **is** index n of `firmware/config/led_map.csv` |
 | Cameras | `player`, `overhead`, `bar_closeup`, `left_end` |
 
 `preview.py --cue NOTE:HAND:FINGER` does not fake the colours: it calls
@@ -69,15 +69,15 @@ Four things that came out of this and are worth knowing:
    so the bar is anchored on the board's front rim (`BAR_FROM_RIM_MM = 0`), not
    on the key tails — as far toward the player as the board allows. Laid flat
    there the LED tops are at z 100.10 mm, 0.67 mm *below* the black-key tops:
-   option A in [hardware](../docs/hardware.md), "LEDs graze keys, black keys cast shadows". The
+   option A in [hardware](../../docs/hardware.md), "LEDs graze keys, black keys cast shadows". The
    10–15 mm clearance the hardware note prefers needs the printed wedge
    (option B).
 3. **The strip is centred, and the map was regenerated to match** (2026-09-21).
    `make_scene.py --align centre` (the default) fills the keyboard edge to edge:
-   176 LEDs, 2.00 mm of margin at each end. `tools/gen_map.py` originally chose a
+   176 LEDs, 2.00 mm of margin at each end. `software/tools/gen_map.py` originally chose a
    tape origin of -7.75 mm from A0's left edge -- picked to minimise worst-case
    centre error, not for symmetry, which left 9.76 mm bare at the top end and was
-   the visible left shift. `tools/gen_map.py 164.8 --origin centre` regenerates
+   the visible left shift. `software/tools/gen_map.py 164.8 --origin centre` regenerates
    the map for a centred tape: worst-case centre error 3.40 -> **3.45 mm**, still
    **88/88 unique LEDs**, and `shift`/`note_offsets` in
    `firmware/config/settings_overlay.json` updated with it. `--align map` still
@@ -87,7 +87,7 @@ Four things that came out of this and are worth knowing:
    map's offset against where the tape actually starts, and this replica's
    geometry vs the M1 model (−4.48 … +0.46 mm, mean −2.13). With `--align map`
    the first term is just the map's own quantisation, |max| 3.40 mm — exactly
-   the floor `data/led_map.csv` predicts — and the worst total is −6.68 mm at
+   the floor `firmware/config/led_map.csv` predicts — and the worst total is −6.68 mm at
    E4. Nothing in the map should be changed off the geometry term: the CAD
    replica is not the instrument.
 
@@ -124,7 +124,7 @@ check. 15 checks, each printing the number it measured. 14 pass; `map matches
 strip origin` fails by design while the strip is centred and the map is not —
 see point 3 above.
 
-`python sim/verify_scene.py --canary` displaces two keys through the compiler —
+`python software/sim/verify_scene.py --canary` displaces two keys through the compiler —
 C4 by 1.0 mm sideways and C#4 by 20 mm up into the bar's footprint — and the
 placement and clearance checks report exactly those, which is how those checks
 are known to be able to fail. The clearance check needed that canary: its first
@@ -135,7 +135,7 @@ the band (664 of them).
 
 ## Playback
 
-`sim/play.py` runs a light-score against the scene in real time. The score is
+`software/sim/play.py` runs a light-score against the scene in real time. The score is
 parsed by `fingerlight.lightscore`, the cursor is a real
 `fingerlight.practice.PracticeSession`, and each displayed frame is that
 session's own `frame().pixels` -- the LED-index -> RGB dict the Pi would push to
@@ -171,7 +171,7 @@ Gains are measured, not guessed (`kp=5, kv=0.08, damping=0.01`, timestep 2 ms):
 a press reaches **97.2 % of travel in 50 ms and 100 % by 100 ms**, and a release
 is back to **0.04 % in 100 ms**. `--hold`/`--release` default to 150 ms each.
 
-`sim/keysweep.py` walks A0 → C8, pressing each key and lighting the LEDs that key
+`software/sim/keysweep.py` walks A0 → C8, pressing each key and lighting the LEDs that key
 owns — straight from `notemap.note_to_leds` + `colors.pair_colors`, so nothing in
 the sweep knows which LED belongs to which key. `--selftest` asserts, per note,
 from the stepped model:
@@ -188,8 +188,8 @@ off) gives mean 5.33 mm and fails, while every per-note dip still passes.
 
 ## Continuous mapping + diffuser (prototype, sim only)
 
-`sim/lightfield.py` is a **proposal**, not a shipped change: it touches no
-firmware, no `data/led_map.csv`, no settings overlay. It reads the same geometry
+`software/sim/lightfield.py` is a **proposal**, not a shipped change: it touches no
+firmware, no `firmware/config/led_map.csv`, no settings overlay. It reads the same geometry
 those are built from and drives the tape differently, so the two can be compared.
 
 **The drive.** Treat the tape as a continuous line of 6.9444 mm cells. Each key
@@ -212,9 +212,9 @@ field still undulates -- literally "can I see the dots".
 
 So the bar cannot be made narrower by lowering the cap; below ~7 mm it stops
 being a stripe and becomes dots. That is the same conclusion as the 6-10 mm
-recommendation in [hardware](../docs/hardware.md), arrived at from the geometry.
+recommendation in [hardware](../../docs/hardware.md), arrived at from the geometry.
 
-**Measured** (`python sim/lightfield.py`), at gap 7 mm:
+**Measured** (`python software/sim/lightfield.py`), at gap 7 mm:
 
 | drive | LEDs/key | FWHM | FWHM/slot | centre err | rms | crosstalk |
 |---|---:|---:|---:|---:|---:|---:|
@@ -242,7 +242,7 @@ relative brightness are meaningful, absolute brightness is not.
 
 **What it still cannot do: adjacent semitones merge.** 11.3 mm FWHM against a
 13.73 mm slot pitch, and C4/C#4 land on adjacent LED runs, so lit together they
-read as one long glow (`sim/renders/semitone/`). Different finger colours keep
+read as one long glow (`software/sim/renders/semitone/`). Different finger colours keep
 them apart; the unified colour used here does not.
 
 Renders: `cmp_pair/`, `cmp_weighted/`, `cmp_diffused/` (one key), `chord_diffused/`

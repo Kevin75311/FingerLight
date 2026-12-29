@@ -26,9 +26,9 @@ Two halves, verified very differently:
 
 2. **Post-OMR cleanup** (:func:`merge_two_staff_parts`, :func:`sanity_report`,
    :func:`clean_omr_musicxml`) -- fully testable today, and the part that actually
-   matters: raw OMR output is not clean MusicXML, and ``score/tests/fixtures/`` has a
+   matters: raw OMR output is not clean MusicXML, and ``software/score/tests/fixtures/`` has a
    hand-authored file that imitates its most damaging defect (see
-   ``score/tests/fixtures/README.md``: this fixture was written to imitate Audiveris,
+   ``software/score/tests/fixtures/README.md``: this fixture was written to imitate Audiveris,
    never produced by it).
 
 Public surface::

@@ -1,8 +1,8 @@
 """Continuous (weighted) note -> LED model, and the light field a diffuser shows.
 
-This is a **sim-side prototype**. It does not change `data/led_map.csv`, the
+This is a **sim-side prototype**. It does not change `firmware/config/led_map.csv`, the
 firmware, or the settings overlay -- it reads the same geometry those are built
-from (`data/led_map.json`: octave span, tape origin, pitch, LED count) and
+from (`firmware/config/led_map.json`: octave span, tape origin, pitch, LED count) and
 proposes a different way to drive the strip, so the two can be compared before
 anything is committed.
 
@@ -48,7 +48,7 @@ import os
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
 
 # --- optics ------------------------------------------------------------------
 # The blur is not a free parameter: it comes from how far the diffusing surface
@@ -84,10 +84,10 @@ _MAP = None
 
 
 def geometry():
-    """(slots, origin_mm, pitch_mm, n_leds) straight from data/led_map.json."""
+    """(slots, origin_mm, pitch_mm, n_leds) straight from firmware/config/led_map.json."""
     global _MAP
     if _MAP is None:
-        with open(os.path.join(ROOT, "data", "led_map.json"), "rb") as f:
+        with open(os.path.join(ROOT, "firmware", "config", "led_map.json"), "rb") as f:
             _MAP = json.load(f)
     m = _MAP
     slots = {r["midi"]: (float(r["centre_mm"]), float(r["tail_mm"])) for r in m["keys"]}
@@ -281,7 +281,7 @@ def metrics(midi, sigma=SIGMA_MM, active=None, x=None):
 def report(fracs=(0.7, 0.85, 1.0)):
     """Everything that decides whether this works, measured rather than argued."""
     slots, origin, pitch, n = geometry()
-    print("tape %d LEDs, pitch %.4f mm, origin %+.3f mm (from data/led_map.json)"
+    print("tape %d LEDs, pitch %.4f mm, origin %+.3f mm (from firmware/config/led_map.json)"
           % (n, pitch, origin))
     print("diffuser gap %.1f mm -> sigma %.2f mm; ripple with every LED lit %.2f%% "
           "(that is 'can I see the dots')" % (DIFFUSER_GAP_MM, SIGMA_MM, 100 * ripple()))

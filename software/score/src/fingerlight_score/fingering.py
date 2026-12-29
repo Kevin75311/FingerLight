@@ -1,6 +1,6 @@
 """Automatic piano fingering: a global dynamic program over the whole piece.
 
-Ported from the *structure* of ``scoreforge/src/scoreforge/tab.py``'s ``assign_frets``
+Ported from the *structure* of ``software/scoreforge/src/scoreforge/tab.py``'s ``assign_frets``
 (tab.py:245) -- group notes into simultaneous chord events, enumerate a bounded set of
 candidate voicings per event, then find the globally cheapest path through the events
 by forward DP with a pairwise transition cost, and backtrack. NOT a code import: this
@@ -75,7 +75,7 @@ Design points (asked for explicitly, so recorded here rather than scattered in c
    Tuned so that, brute-force-verified against all 5**8 fingerings, the *unique*
    global optimum for an ascending C-major one-octave scale is 1-2-3-1-2-3-4-5 (the
    textbook fingering) and for the descending scale is 5-4-3-2-1-3-2-1 (also
-   textbook) -- see score/tests/test_fingering.py. Both scales are monophonic (one
+   textbook) -- see software/score/tests/test_fingering.py. Both scales are monophonic (one
    note per chord event), so ``finger_spacing_mismatch`` -- being intra-chord only --
    is identically 0.0 throughout and cannot move either result.
 4. **Hand assignment** -- moved to ``hands.py`` (closing Q-09). Three modes,

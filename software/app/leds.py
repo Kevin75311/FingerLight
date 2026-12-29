@@ -2,7 +2,7 @@
 
 The bar itself is drawn by the browser preview from the engine's state, so a PC needs no
 sink at all.  On the Pi, `SpiSink` reuses the bench-tested encoder in
-`tools/hw/ws2812_spi.py` -- the same bytes `led_test.py` proved on the strip, rather
+`firmware/hw/ws2812_spi.py` -- the same bytes `led_test.py` proved on the strip, rather
 than a second implementation of the same timing.
 """
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 import importlib.util
 import os
 
-_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-_DRIVER = os.path.join(_REPO, "tools", "hw", "ws2812_spi.py")
+_REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+_DRIVER = os.path.join(_REPO, "firmware", "hw", "ws2812_spi.py")
 
 
 def _load_driver():

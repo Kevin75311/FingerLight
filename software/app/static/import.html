@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finger Light · add music</title>
+<style>
+  :root { --bg:#0b0d11; --panel:#151922; --hi:#1d2330; --line:#262d3b; --text:#e8ecf4;
+          --dim:#8590a6; --accent:#ffe8c4; --ok:#38d39f; --warn:#ffb03a; --bad:#ff5a52; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+         padding:24px 18px 60px; max-width:640px; margin:0 auto; }
+  h1 { font-size:22px; font-weight:600; letter-spacing:.01em; }
+  h1 i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent);
+         box-shadow:0 0 14px var(--accent); margin-right:10px; vertical-align:2px; }
+  p.sub { color:var(--dim); margin:6px 0 22px; }
+  .drop { display:block; border:1.5px dashed var(--line); border-radius:14px; padding:34px 16px; text-align:center;
+          background:var(--panel); cursor:pointer; transition:border-color .15s, background .15s; }
+  .drop.over { border-color:var(--accent); background:var(--hi); }
+  .drop b { display:block; font-size:18px; margin-bottom:6px; }
+  .drop small { color:var(--dim); }
+  .row { display:flex; gap:10px; margin-top:14px; }
+  input[type=url] { flex:1; min-width:0; background:var(--panel); color:var(--text); border:1px solid var(--line);
+         border-radius:10px; padding:13px 14px; font-size:16px; }
+  button { background:var(--accent); color:#111; border:0; border-radius:10px; padding:0 18px; font-size:16px;
+           font-weight:600; min-height:48px; }
+  button:disabled { opacity:.4; }
+  .note { color:var(--dim); font-size:13px; margin-top:8px; }
+  h2 { font-size:14px; color:var(--dim); font-weight:500; text-transform:uppercase; letter-spacing:.08em;
+       margin:34px 0 10px; }
+  .job { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .job .top { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .job .name { font-weight:600; overflow-wrap:anywhere; }
+  .st { font-size:13px; white-space:nowrap; }
+  .st.done { color:var(--ok); } .st.failed { color:var(--bad); } .st.running, .st.queued { color:var(--warn); }
+  .job .detail { color:var(--dim); font-size:14px; margin-top:4px; overflow-wrap:anywhere; }
+  .job .err { color:var(--bad); }
+  .job a { color:var(--accent); font-size:14px; margin-right:16px; }
+  .bar { height:3px; background:var(--line); border-radius:2px; margin-top:10px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:30%; background:var(--warn); animation:slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { transform:translateX(-100%); } 100% { transform:translateX(340%); } }
+  .empty { color:var(--dim); font-size:14px; }
+</style>
+</head>
+<body>
+<h1><i></i>Add music to Finger Light</h1>
+<p class="sub">Sheet music, MIDI or a recording becomes a fingered, two-hand lesson on the piano.
+  It appears in the Library on the piano's screen when it is ready.</p>
+
+<label class="drop" id="drop">
+  <b>Choose or drop a file</b>
+  <small>PDF or photo of sheet music · MusicXML / .mxl · MIDI · MP3 / WAV / FLAC / M4A</small>
+  <input type="file" id="file" hidden
+         accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.musicxml,.xml,.mxl,.mid,.midi,.mp3,.wav,.flac,.ogg,.m4a,.aac,.opus">
+</label>
+
+<div class="row">
+  <input type="url" id="url" placeholder="…or paste a link to a file or a recording" autocomplete="off">
+  <button id="go">Add</button>
+</div>
+<p class="note">Clean, printed scores and MIDI give the best lessons. Audio is transcribed by a model and
+  will contain mistakes. Only use recordings you have the right to use.</p>
+
+<h2>Recent</h2>
+<div id="jobs"><p class="empty">Nothing imported yet.</p></div>
+
+<script src="/static/import.js"></script>
+</body>
+</html>

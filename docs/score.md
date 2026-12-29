@@ -10,13 +10,13 @@ tags: [score]
 
 The score compiler runs on the PC, never the Pi (D-15, D-23), and turns a score into a
 [light-score](#a0--light-score-format-q-05-closed) — the file the firmware plays back.
-Code: `score/src/fingerlight_score/`. Prior art: `scoreforge/` (vendored), mapped by a
+Code: `software/score/src/fingerlight_score/`. Prior art: `software/scoreforge/` (vendored), mapped by a
 now-merged note. **68 score tests pass on the PC** (VERIFIED, `python -m pytest
-score/tests -q`, 2026-09-16).
+software/score/tests -q`, 2026-09-16).
 
 ```
-score/src/fingerlight_score/   the compiler
-score/tests/                   pure logic, synthetic notes, no audio needed
+software/score/src/fingerlight_score/   the compiler
+software/score/tests/                   pure logic, synthetic notes, no audio needed
 ```
 
 Four input arms converge on one note/event model (`notes.py`), then one fingering DP,
@@ -41,8 +41,8 @@ then one emitter:
 
 ## A0 — light-score format (Q-05) CLOSED
 
-JSON v1. Schema: `lightscore/schema/lightscore-v1.schema.json`. Fixtures:
-`lightscore/examples/`. **Device-independent: LED indices are deliberately not
+JSON v1. Schema: `software/lightscore/schema/lightscore-v1.schema.json`. Fixtures:
+`software/lightscore/examples/`. **Device-independent: LED indices are deliberately not
 stored** — the firmware derives them from its own calibrated note map, so one
 light-score plays on any bar (this is the format's whole reason to exist).
 
@@ -74,11 +74,11 @@ it**, every note already carries absolute ms.
 
 ## A1 — the fingering DP
 
-`score/src/fingerlight_score/fingering.py:1`. Ported from the *structure* of
-`scoreforge/src/scoreforge/tab.py:245` (`assign_frets`, VERIFIED file:line) — group
+`software/score/src/fingerlight_score/fingering.py:1`. Ported from the *structure* of
+`software/scoreforge/src/scoreforge/tab.py:245` (`assign_frets`, VERIFIED file:line) — group
 notes into simultaneous chord events, enumerate bounded candidate voicings per event,
 forward DP to the globally cheapest path, backtrack. **Not a code import**: the whole
-`score/` package is stdlib-only and never imports `scoreforge`, sidestepping its
+`software/score/` package is stdlib-only and never imports `scoreforge`, sidestepping its
 `guitarpro`/`basic_pitch` dependencies and `<3.12` Python pin entirely (ambient
 interpreter is 3.12.7).
 
@@ -115,7 +115,7 @@ shape — now wins. Because both pinned scales are monophonic (one note per even
 term is identically 0.0 for them and moves neither result.
 
 **Verified** (brute force over all 5⁸ = 390,625 fingerings of an 8-note scale,
-`score/tests/test_fingering.py`):
+`software/score/tests/test_fingering.py`):
 
 | Check | Result |
 |---|---|
@@ -141,12 +141,12 @@ thumb-under detection — is stated on that axis instead of raw pitch (distances
 absolute, unaffected). The right hand is unchanged by construction. Disagreement with
 the fixture fell **13/21 → 7/21** (all seven legitimate alternative fingerings);
 hand-groups violating orientation fell **4 → 0**. Pinned by
-`score/tests/test_hand_orientation.py`, itself confirmed to fail when the fix is
+`software/score/tests/test_hand_orientation.py`, itself confirmed to fail when the fix is
 reverted.
 
 ## A2 — hand assignment (Q-09) CLOSED
 
-`score/src/fingerlight_score/hands.py:1`, a pass *before* the fingering DP.
+`software/score/src/fingerlight_score/hands.py:1`, a pass *before* the fingering DP.
 `fingering.py` delegates to it via `resolve_hand_mode` (`hands.py:65`) and
 `assign_hands` (`hands.py:80`).
 
@@ -177,7 +177,7 @@ sole producer that can tell the difference) sets it `False`.
 
 ## A3 — MusicXML ingest
 
-`score/src/fingerlight_score/musicxml.py:1`. Public surface: `parse_musicxml(path,
+`software/score/src/fingerlight_score/musicxml.py:1`. Public surface: `parse_musicxml(path,
 *, part=None)` (`musicxml.py:441`) → `MusicXmlScore(notes, tempo_map, meta)`;
 `musicxml_to_lightscore(path, *, part=None, hand_mode="auto", meta=None)`
 (`musicxml.py:501`) chains ingest → fingering → emit. Parses via
@@ -186,7 +186,7 @@ vulnerable to entity-expansion attacks — falling back to stdlib only if `defus
 cannot be imported.
 
 **Verified against MuseScore 4.7.4's own MIDI render**, not typed expectations. The
-SMF reader used as ground truth (`score/tests/midi_ground_truth.py`) was itself
+SMF reader used as ground truth (`software/score/tests/midi_ground_truth.py`) was itself
 checked: tempo bytes decode to exactly **120 bpm** (`midi_ground_truth.py:109`,
 `us_per_quarter = 500000`), and the articulation gate ratio stays constant at
 **0.948–0.9495** across notes of 500/1000/2000 ms. Result: **11 notes**, `(t_ms,
@@ -220,7 +220,7 @@ valid, 0 errors.
 
 ## A4 — OMR arm (Q-08)
 
-`score/src/fingerlight_score/omr.py:1`. Third input, alongside MIDI and MusicXML: a
+`software/score/src/fingerlight_score/omr.py:1`. Third input, alongside MIDI and MusicXML: a
 PDF or photo becomes MusicXML that `musicxml.py` already reads. Public surface:
 `omr_to_musicxml(path, ...)` (`omr.py:579`), `omr_to_lightscore(path, ...)`
 (`omr.py:615`), chaining into `musicxml_to_lightscore` and carrying OMR warnings into
@@ -287,7 +287,7 @@ tested without a real OMR pass.
 
 ## Status and open items
 
-**68 score tests pass on the PC** (VERIFIED, `python -m pytest score/tests -q`,
+**68 score tests pass on the PC** (VERIFIED, `python -m pytest software/score/tests -q`,
 2026-09-16). A0–A4 all closed per the table above; the only remaining flag is A4's
 Audiveris subprocess call (UNVERIFIED, needs a real JVM + install).
 
@@ -295,4 +295,4 @@ Known open item: the cost model (`COST_WEIGHTS`) has only ever been exercised ag
 scales and chord fixtures — **never a real piece**. Tuning against real repertoire is
 unstarted.
 
-See [index](index.md), [log](../log.md), [decisions](decisions.md), [hardware](hardware.md), [firmware](firmware.md), [provenance](provenance.md).
+See [index](index.md), [log](log.md), [decisions](decisions.md), [hardware](hardware.md), [firmware](firmware.md), [provenance](provenance.md).

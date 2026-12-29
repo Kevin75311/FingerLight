@@ -1,10 +1,10 @@
 """Play a light-score through the firmware and watch the bar do it, live.
 
-    python sim/play.py                                   # default score, live viewer
-    python sim/play.py --score lightscore/examples/two-hand-chords.lightscore.json
-    python sim/play.py --speed 0.5 --loop                 # half speed, repeating
-    python sim/play.py --selftest                         # headless, asserts, no window
-    python sim/play.py --frames sim/renders/anim --fps 12 # offscreen PNG sequence
+    python software/sim/play.py                                   # default score, live viewer
+    python software/sim/play.py --score software/lightscore/examples/two-hand-chords.lightscore.json
+    python software/sim/play.py --speed 0.5 --loop                 # half speed, repeating
+    python software/sim/play.py --selftest                         # headless, asserts, no window
+    python software/sim/play.py --frames software/sim/renders/anim --fps 12 # offscreen PNG sequence
 
 Nothing about the light is simulated here. The score is parsed by
 `fingerlight.lightscore`, the cursor is a real `fingerlight.practice.PracticeSession`,
@@ -29,9 +29,9 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(HERE))   # software/sim -> repo root
 SCENE = os.path.join(HERE, "scene.xml")
-DEFAULT_SCORE = os.path.join(ROOT, "lightscore", "examples",
+DEFAULT_SCORE = os.path.join(ROOT, "software", "lightscore", "examples",
                              "c-major-scale-rh.lightscore.json")
 sys.path.insert(0, os.path.join(ROOT, "firmware", "src"))
 sys.path.insert(0, HERE)
@@ -284,7 +284,7 @@ def main():
     data = mujoco.MjData(model)
     ids = led_geom_ids(model)
     if not ids:
-        raise SystemExit("no led_* geoms in %s -- run sim/make_scene.py first" % args.scene)
+        raise SystemExit("no led_* geoms in %s -- run software/sim/make_scene.py first" % args.scene)
     score, session, _ = load_session(args.score, args.preview, args.palette)
 
     if args.selftest:

@@ -1,6 +1,6 @@
 """Is this Pi ready to drive the bar? Run before touching a wire.
 
-    python tools/hw/preflight.py
+    python firmware/hw/preflight.py
 
 Checks the machine, not the strip: board model, SPI enabled and reachable,
 buffer size, group membership, the Python packages each test script needs, and
@@ -82,7 +82,7 @@ def main():
         try:
             __import__(mod)
             ok, detail = True, "importable"
-        except ImportError as e:
+        except (ImportError, OSError) as e:   # OSError: module there, its C library missing
             ok, detail = False, str(e)
         check("python: %s" % mod, ok, detail, fix)
 
@@ -90,7 +90,7 @@ def main():
     import json
 
     n_leds = 176
-    p = os.path.join(ROOT, "data", "led_map.json")
+    p = os.path.join(ROOT, "firmware", "config", "led_map.json")
     try:
         with open(p, "rb") as f:
             m = json.load(f)
@@ -98,7 +98,7 @@ def main():
         check("led map", True, "%d LEDs, origin %+.3f mm, worst centre err %.2f mm"
               % (n_leds, m["strip_origin_mm"], m["worst_centre_err_mm"]))
     except Exception as e:
-        check("led map", False, "%s: %s" % (p, e), "python tools/gen_map.py 164.8 --origin centre")
+        check("led map", False, "%s: %s" % (p, e), "python software/tools/gen_map.py 164.8 --origin centre")
 
     p = os.path.join(ROOT, "firmware", "config", "settings_overlay.json")
     try:

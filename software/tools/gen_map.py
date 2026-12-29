@@ -8,7 +8,7 @@ is correct inside each octave -- which the naive `2*(note-20)` mapping is not.
 """
 import json, csv, sys, os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, 'data')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, 'firmware', 'config')
 
 OCT   = 164.1            # octave span (7 white keys) [mm] -- measure & override
 NW    = 52

@@ -145,7 +145,7 @@ runs. From the PC — these lines work the same in PowerShell and in Git Bash:
 
 ```
 cd ~/Box/Projects/Finger_Light
-tar czf fl.tgz --exclude=__pycache__ app firmware tools data lightscore README.md
+tar czf fl.tgz --exclude=__pycache__ firmware software/app software/score software/lightscore software/tools README.md
 scp fl.tgz kevin@fingerlight.local:
 ssh kevin@fingerlight.local "mkdir -p ~/Finger_Light && tar xzf fl.tgz -C ~/Finger_Light && rm fl.tgz"
 rm fl.tgz
@@ -155,9 +155,26 @@ rm fl.tgz
 in Windows PowerShell 5.1: that shell re-encodes binary data passed through a pipe, and the
 Pi answers `gzip: stdin: not in gzip format`. The pipe is fine in Git Bash or PowerShell 7.4+.)
 
-That is about 1 MB; `sim/`, `hardware/` (108 MB of CAD) and `scoreforge/` stay on the PC.
+That is about 1 MB; `software/sim/`, `software/scoreforge/`, `software/external/` and `hardware/` stay on the PC.
+`software/score/` is copied because the Pi's import service converts music itself ([importer](importer.md)).
 Run the same lines again whenever the code changes — it overwrites in place and leaves your
 settings, history and scores alone (they live in `~/.fingerlight`, not in the repo).
+
+**Updating a Pi set up before the 2026-12-13 reorganisation** (old `app/`, `tools/`, `data/` at the
+top level): extract into a fresh folder instead of on top, then re-run the app installer so the
+service and the kiosk point at `software/app/`:
+
+```
+ssh kevin@fingerlight.local "mv ~/Finger_Light ~/Finger_Light.old && mkdir ~/Finger_Light && tar xzf fl.tgz -C ~/Finger_Light && rm fl.tgz"
+ssh kevin@fingerlight.local
+cd ~/Finger_Light
+bash software/app/deploy/install_app.sh --apply          # new service path, kiosk line fixed
+bash firmware/hw/setup_screen_sleep.sh --apply           # screen sleep ([[screen-sleep]])
+bash software/app/deploy/install_importer.sh --apply     # optional: audio / link import
+sudo reboot
+```
+
+Delete `~/Finger_Light.old` once the app comes up. Settings, history and scores are untouched.
 
 ## 5. System setup
 
@@ -165,10 +182,10 @@ On the Pi:
 
 ```
 cd ~/Finger_Light
-bash tools/hw/setup_pi.sh            # dry run: prints every change it would make
-bash tools/hw/setup_pi.sh --apply
+bash firmware/hw/setup_pi.sh            # dry run: prints every change it would make
+bash firmware/hw/setup_pi.sh --apply
 sudo reboot
-python3 tools/hw/preflight.py        # must be all PASS
+python3 firmware/hw/preflight.py        # must be all PASS
 ```
 
 It installs the packages (LED driver, MIDI, numpy, Chromium), enables SPI on GPIO10, raises
@@ -182,7 +199,7 @@ the SPI buffer, and adds you to the `spi`, `gpio` and `audio` groups.
 ## 6. Run the app once, by hand
 
 ```
-python3 app/server.py --host 0.0.0.0
+python3 software/app/server.py --host 0.0.0.0
 ```
 
 It prints `Finger_Light app on http://127.0.0.1:8080/`. Open that in Chromium on the
@@ -196,15 +213,15 @@ harmless). To be explicit about it: `--leds none`. `Ctrl+C` to stop.
 ## 7. Make it the kiosk
 
 ```
-bash app/deploy/install_app.sh          # dry run
-bash app/deploy/install_app.sh --apply
+bash software/app/deploy/install_app.sh          # dry run
+bash software/app/deploy/install_app.sh --apply
 ```
 
 It does three things, all printed before they happen:
 
 1. installs `fingerlight.service`, which starts the server at boot and restarts it if it
    dies;
-2. adds `app/deploy/kiosk.sh` to `~/.config/labwc/autostart` — it waits for the server,
+2. adds `software/app/deploy/kiosk.sh` to `~/.config/labwc/autostart` — it waits for the server,
    then opens Chromium full screen with its own profile (no "restore pages?" bubble). The
    first time, it seeds that file from `/etc/xdg/labwc/autostart` so the panel and the
    screen-rotation service keep starting;
@@ -233,7 +250,7 @@ The Pi plays **light-scores** (`*.lightscore.json`); compiling sheet music into 
 PC-side step (D-23). On the PC:
 
 ```
-python tools/compile_score.py piece.musicxml      # or .mxl; writes piece.lightscore.json
+python software/tools/compile_score.py piece.musicxml      # or .mxl; writes piece.lightscore.json
 scp piece.lightscore.json kevin@fingerlight.local:~/.fingerlight/scores/
 ```
 
@@ -250,18 +267,18 @@ and the two contract examples are always listed, so a fresh Pi has something to 
 | taps land in the wrong place | rotation set in a different layer than the display — set it only in Control Centre |
 | kiosk shows "can't reach this page" | server not running: `systemctl status fingerlight`, then the journal |
 | pill says **no MIDI** | `mido`/`rtmidi` missing — rerun `setup_pi.sh --apply` |
-| pill says **no piano** | piano off or not on USB TO HOST; `python3 tools/hw/midi_test.py ports` |
+| pill says **no piano** | piano off or not on USB TO HOST; `python3 firmware/hw/midi_test.py ports` |
 | a red toast "LED output failed" | SPI not enabled or not in the `spi` group — `preflight.py` names which |
 | screen goes dark after a few minutes | §7's `do_blanking 1` not run, or run while no desktop session was up — rerun it from the Pi's desktop |
 
 ## 10. On the PC: preview without a Pi
 
 ```
-python app/server.py --preview
+python software/app/server.py --preview
 ```
 
 then open **http://127.0.0.1:8080/preview** — the real app at 800×480, plus the 176-LED
-bar and all 88 keys drawn to scale from `data/led_map.json`. Click keys or use the
+bar and all 88 keys drawn to scale from `firmware/config/led_map.json`. Click keys or use the
 computer keyboard (`A`…`K` = C4…C5, `Space` plays the lit notes). It is the same server and
 the same firmware state machine as the Pi; only MIDI, mic and SPI are switched off.
 
@@ -274,7 +291,7 @@ the same firmware state machine as the Pi; only MIDI, mic and SPI are switched o
   panels' setup, Imager's customisation tab, the blanking command.
 - **Not verified at all:** anything that needs the Pi in hand — the service under systemd,
   the labwc autostart, Chromium kiosk on the panel, MIDI from the PX-S1100, the mic path,
-  SPI to the strip. Write down what differs in [log](../log.md).
+  SPI to the strip. Write down what differs in [log](log.md).
 
 ## See also
 

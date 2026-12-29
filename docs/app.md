@@ -12,9 +12,9 @@ A web app in kiosk-mode Chromium on the Pi 5's 5" DSI panel (D-30), the same app
 from a phone on the same network.
 
 **Built and wired, 2026-09-30.** All four screens run against the real firmware state
-machine: `python app/server.py --preview` on a PC, then http://127.0.0.1:8080/preview —
-§7. Renders of the live app are `app/shots/shot_*.png`. The original static mockups
-(`app/ui/`, `app/ui/shot_*.png`) are kept as the design record; the live app follows them
+machine: `python software/app/server.py --preview` on a PC, then http://127.0.0.1:8080/preview —
+§7. Renders of the live app are `software/app/shots/shot_*.png`. The original static mockups
+(`software/app/ui/`, `software/app/ui/shot_*.png`) are kept as the design record; the live app follows them
 except where §8 says otherwise. Installing it on the Pi: [pi-setup](pi-setup.md).
 
 ## 1. The rule the design follows
@@ -45,10 +45,10 @@ screen and the LED on the bar are the same hue rather than two people's idea of 
 
 | Screen | Answers | Render |
 |---|---|---|
-| **Play** | what do I press now, how far in am I, how is this attempt going | `app/ui/shot_play.png` |
-| **Library** | what shall I practise | `app/ui/shot_library.png` |
-| **Session** | what went wrong, and what do I do about it | `app/ui/shot_session.png` |
-| **Settings** | mode, palette, brightness, look-ahead, input | `app/ui/shot_settings.png` |
+| **Play** | what do I press now, how far in am I, how is this attempt going | `software/app/ui/shot_play.png` |
+| **Library** | what shall I practise | `software/app/ui/shot_library.png` |
+| **Session** | what went wrong, and what do I do about it | `software/app/ui/shot_session.png` |
+| **Settings** | mode, palette, brightness, look-ahead, input | `software/app/ui/shot_settings.png` |
 | **Free play** | the bar as a light show for whatever is played (§9) | — |
 | **Calibrate** | per-key LED offsets, saved as the default map (§9) | — |
 
@@ -105,7 +105,7 @@ tempo controls each need firmware work first**. That is the useful output of dra
 four screens, three of them ahead of the state machine.
 
 **Update 2026-09-30 — how each gap was closed.** The state machine stays pure; everything
-that needs a clock or a file lives in the app engine (`app/engine.py`):
+that needs a clock or a file lives in the app engine (`software/app/engine.py`):
 
 | Gap | Now | Where |
 |---|---|---|
@@ -132,9 +132,9 @@ that needs a clock or a file lives in the app engine (`app/engine.py`):
 ## 7. Running it
 
 ```
-python app/server.py --preview            # PC: open http://127.0.0.1:8080/preview
-python3 app/server.py --host 0.0.0.0      # Pi: LEDs on SPI, MIDI + mic threads
-python -m pytest app/tests -q             # 45 tests, PC-only
+python software/app/server.py --preview            # PC: open http://127.0.0.1:8080/preview
+python3 software/app/server.py --host 0.0.0.0      # Pi: LEDs on SPI, MIDI + mic threads
+python -m pytest software/app/tests -q             # PC-only
 ```
 
 Stdlib only — no Flask, nothing to install on either side. One server serves the panel,
@@ -142,22 +142,36 @@ any phone, and the preview; each gets the full state on every change over server
 events, so a tap on the phone shows on the panel at once.
 
 ```
-app/server.py       HTTP + SSE; GET /api/state, POST /api/open|transport|note|settings|retry|
-                    pedal|freeplay|calibrate
-app/engine.py       attempts, library, settings, history, loops, play-along clock,
-                    free play, key calibration
-app/inputs.py       MIDI thread (skips ALSA's "Midi Through"), mic thread (D-29 backup)
-app/leds.py         SPI sink reusing tools/hw/ws2812_spi.py, or none
-app/static/         index.html + app.js + app.css (the panel); preview.html + preview.js
-app/deploy/         fingerlight.service, kiosk.sh, install_app.sh -> [[pi-setup]] §7
-app/demo_scores/    two compiled fixtures; regenerate with make_demo.py, never edit
-tools/compile_score.py   PC: MusicXML/.mxl (or PDF via Audiveris) -> light-score
+software/app/server.py       HTTP + SSE; GET /api/state, POST /api/open|transport|note|settings|retry|
+                             pedal|freeplay|calibrate
+software/app/engine.py       attempts, library, settings, history, loops, play-along clock,
+                             free play, key calibration
+software/app/inputs.py       MIDI thread (skips ALSA's "Midi Through"), mic thread (D-29 backup)
+software/app/leds.py         SPI sink reusing firmware/hw/ws2812_spi.py, or none
+software/app/importer.py     the /import service: jobs, conversion pipeline, MIDI out -> [[importer]]
+software/app/static/         index.html + app.js + app.css (the panel); preview.html + preview.js; import.html + import.js
+software/app/deploy/         fingerlight.service, kiosk.sh, install_app.sh, install_importer.sh -> [[pi-setup]] §7
+software/app/demo_scores/    two compiled fixtures; regenerate with make_demo.py, never edit
+software/tools/compile_score.py   PC: MusicXML/.mxl (or PDF via Audiveris) -> light-score
 ```
 
 **How "correct" is counted.** Accuracy = notes credited ÷ (credited + wrong keys + missed).
 A skipped event is listed in *where it went wrong* but is not in the denominator — skipping
 is a choice, not a mistake. A hesitation (wait mode) is an event that took longer than
 both 1.5 s and 2.5 × the attempt's median; both numbers are guesses to tune on the bar.
+
+## 7a. Added 2026-12-13: importing music and screen sleep
+
+- **Import from a phone.** The same server answers `GET /import` on the local network: an
+  upload page for PDF/photo, MusicXML, MIDI, audio or a link. Finished jobs land in the
+  Library (a toast says so) with a downloadable fingered MIDI. The Library's **Add music**
+  button shows the address; the empty Library says it too. Detail: [importer](importer.md).
+- **Screen sleep.** *Settings → Screen sleep* (never / 2 / 5 / 10 / 30 min, default 10).
+  The panel and the bar go dark when unused; a touch or a piano key wakes them, and the
+  waking touch never presses a button. Detail: [screen-sleep](screen-sleep.md).
+- New routes: `POST /api/wake`, `/api/sleep`, `/api/activity`, `/api/import`;
+  `GET /api/imports`, `/api/imports/<id>/midi|lightscore`. The state snapshot gained
+  `screen`, `imports` and `network`.
 
 ## 8. Where the live app departs from the mockups
 
@@ -236,4 +250,4 @@ the calibration colours. Not verified: any of it on the Pi.
 
 [index](index.md) · [pi-setup](pi-setup.md) · [decisions](decisions.md) D-30, Q-07 · [firmware](firmware.md) for the state machine the app drives ·
 [hardware](hardware.md) §6 for the panel and the Pi · [simulation](simulation.md) for what the bar itself does ·
-[log](../log.md) 2026-09-22.
+[log](log.md) 2026-09-22.

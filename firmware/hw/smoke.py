@@ -1,9 +1,9 @@
 """The build-day gate: one run that proves Pi -> strip and piano -> Pi -> strip.
 
     sudo systemctl stop fingerlight          # the app holds SPI and the MIDI port
-    python tools/hw/smoke.py                 # all three steps, about five minutes
-    python tools/hw/smoke.py --skip-leds     # MIDI only (no strip attached yet)
-    python tools/hw/smoke.py --skip-midi     # strip only (no piano nearby)
+    python firmware/hw/smoke.py                 # all three steps, about five minutes
+    python firmware/hw/smoke.py --skip-leds     # MIDI only (no strip attached yet)
+    python firmware/hw/smoke.py --skip-midi     # strip only (no piano nearby)
     sudo systemctl start fingerlight         # afterwards
 
 1. **Preflight** -- `preflight.py`'s machine checks (SPI, buffer, groups, packages).

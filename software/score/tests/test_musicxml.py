@@ -7,7 +7,7 @@ truth that did NOT come from our own parser:
     ~94.9% articulation gap, so durations are checked against the *notated* table,
     not the MIDI, per the README).
 
-See ``score/tests/fixtures/README.md`` for the full trap list and provenance chain.
+See ``software/score/tests/fixtures/README.md`` for the full trap list and provenance chain.
 """
 
 import json
