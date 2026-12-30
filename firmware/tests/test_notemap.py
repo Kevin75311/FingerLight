@@ -1,7 +1,7 @@
 """Tests for the note -> LED map.
 
 The point of these tests is decision D-08: prove that *upstream's own function*, fed the
-settings `tools/gen_map.py` generates, reproduces the geometric map exactly -- so the
+settings `software/tools/gen_map.py` generates, reproduces the geometric map exactly -- so the
 correction ships as settings, not as a driver fork.
 
 They run on a PC.  No Pi, no LED strip, no `rpi_ws281x`.
@@ -65,7 +65,7 @@ def test_naive_uniform_formula_overruns_the_strip(rows):
     """With no offsets at all, the uniform assumption asks for LED 176 on a 176-LED
     strip (indices 0..175) for C8.
 
-    Measured, not assumed: this is the `naive_led` column of `data/led_map.csv`.
+    Measured, not assumed: this is the `naive_led` column of `firmware/config/led_map.csv`.
     """
     naive = StripSettings(shift=0, note_offsets=())
     chk = verify_against_map(naive, rows)
@@ -158,8 +158,8 @@ def test_overlay_matches_the_generated_map_provenance(settings, rows):
     assert raw["octave_span_mm"] == settings.octave_span_mm
     # And the settings must still reproduce whatever map is currently on disk.
     assert verify_against_map(settings, rows).ok, (
-        "settings_overlay.json and data/led_map.csv disagree -- one of them is stale; "
-        "rerun `python tools/gen_map.py %s`" % raw["octave_span_mm"]
+        "settings_overlay.json and firmware/config/led_map.csv disagree -- one of them is stale; "
+        "rerun `python software/tools/gen_map.py %s`" % raw["octave_span_mm"]
     )
 
 

@@ -8,22 +8,22 @@ tags: [simulation, part4]
 
 # Part 4 — the simulation
 
-A MuJoCo scene built from the two CAD files in `hardware/cad/`, driven by the real
+A MuJoCo scene built from the two CAD files in `hardware/mechanical/cad/`, driven by the real
 firmware. It exists so the cue path (score → note → LED → colour) can be watched end to
 end before the bar is built, and so the note→LED map can be checked against the
 instrument's own geometry instead of against a spreadsheet.
 
 Runnable detail — flags, file layout, how to regenerate — lives in
-[the sim README](../sim/README.md). This note is what the rest of the vault needs to know.
+[the sim README](../software/sim/README.md). This note is what the rest of the vault needs to know.
 
 ```
-python sim/build_assets.py --part piano     # STEP -> STL, ~25 s
-python sim/build_assets.py --part strip
-python sim/make_scene.py                    # -> sim/scene.xml, sim/assets/keymap.json
-python sim/verify_scene.py                  # 16 checks
-python sim/keysweep.py --light weighted --diffuser   # press every key, watch the bar
-python sim/play.py                          # play a light-score in real time
-python sim/lightfield.py                    # the continuous-mapping numbers
+python software/sim/build_assets.py --part piano     # STEP -> STL, ~25 s
+python software/sim/build_assets.py --part strip
+python software/sim/make_scene.py                    # -> software/sim/scene.xml, software/sim/assets/keymap.json
+python software/sim/verify_scene.py                  # 16 checks
+python software/sim/keysweep.py --light weighted --diffuser   # press every key, watch the bar
+python software/sim/play.py                          # play a light-score in real time
+python software/sim/lightfield.py                    # the continuous-mapping numbers
 ```
 
 ## What is in it
@@ -37,7 +37,7 @@ python sim/lightfield.py                    # the continuous-mapping numbers
 | Diffuser | a channel: 528 cap segments of 2.31 mm + side walls, 7 mm above the LEDs |
 | Cameras | `player`, `overhead`, `bar_closeup`, `left_end`, `bar_macro` |
 
-Colours are **not** faked: `sim/play.py` and `sim/keysweep.py` call
+Colours are **not** faked: `software/sim/play.py` and `software/sim/keysweep.py` call
 `fingerlight.notemap.note_to_leds` and `fingerlight.colors.pair_colors`, the two functions
 the Pi will call. A wrong LED in a render is a wrong LED on the bar.
 
@@ -77,16 +77,16 @@ Three things worth carrying into [hardware](hardware.md):
   see [hardware](hardware.md) §2.1a. Cost: 0.05 mm of worst-case error.
 - **A sign bug in `gen_map.py`'s PLV translation** (`shift = -d(21)`, it returned `+d(21)`),
   invisible for every map the tool had ever produced because they all had `shift = 0`.
-  Surfaced the moment a centred map needed a non-zero shift — [log](../log.md) 2026-09-21.
+  Surfaced the moment a centred map needed a non-zero shift — [log](log.md) 2026-09-21.
 - **The LED-to-key offset splits in two**, and `verify_scene.py` reports the halves
   separately: the map's own quantisation, and this CAD replica's geometry differing from
   the M1 model (−4.48 … +0.46 mm). Nothing in the map should be changed off the second.
 
 ## The continuous-mapping prototype
 
-`sim/lightfield.py` proposes replacing the fixed 2-pixel pair with a weighted profile, now
+`software/sim/lightfield.py` proposes replacing the fixed 2-pixel pair with a weighted profile, now
 that a diffuser makes the bar read as a stripe rather than dots. **It changes nothing
-outside `sim/`** — not `data/led_map.csv`, not the firmware, not the overlay.
+outside `software/sim/`** — not `firmware/config/led_map.csv`, not the firmware, not the overlay.
 
 Each key owns a band (70 % of its slot); an LED's weight is how much of its 6.9444 mm cell
 falls inside that band; the diffuser blurs the result once. Measured at a 7 mm gap
@@ -128,5 +128,5 @@ roles (Q-11). The blur coefficient itself is unmeasured (Q-12).
 ## See also
 
 [index](index.md) · [hardware](hardware.md) for the geometry it measures against · [firmware](firmware.md) for the
-functions it drives · [decisions](decisions.md) for what it left open · [log](../log.md) 2026-09-21 for the
-session trail · [sim/README.md](../sim/README.md) for flags and file layout.
+functions it drives · [decisions](decisions.md) for what it left open · [log](log.md) 2026-09-21 for the
+session trail · [software/sim/README.md](../software/sim/README.md) for flags and file layout.

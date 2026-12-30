@@ -54,7 +54,7 @@ not confirmed.
 > 1322 mm cabinet, impossible. As **centimetres**, it gives 164.8 mm/octave and a
 > 1224.2 mm playing width, which fits. The centimetre reading is used for M1.
 
-Re-running `python tools/gen_map.py 164.8 --origin centre` (supersedes both the 164.1 mm
+Re-running `python software/tools/gen_map.py 164.8 --origin centre` (supersedes both the 164.1 mm
 run in §4.3 and the min-error origin used until 2026-09-21, see §2.1a):
 
 ```
@@ -84,11 +84,11 @@ sliding the tape a whole 6.9444 mm only renumbers LEDs and is absorbed by `shift
 0.05 mm above is the cost of the *sub-pitch* part of the move. And the regeneration
 exposed a sign bug in `gen_map.py`'s PLV translation (`shift = -d(21)`, it returned
 `+d(21)`), invisible for every map the tool had produced before because they all had
-`shift = 0`; the firmware's own range assertion caught it — [log](../log.md) 2026-09-21.
+`shift = 0`; the firmware's own range assertion caught it — [log](log.md) 2026-09-21.
 
-To regenerate from a better measurement: `python tools/gen_map.py <M1>`, then update
+To regenerate from a better measurement: `python software/tools/gen_map.py <M1>`, then update
 `octave_span_mm`, `shift` and `note_offsets` in `firmware/config/settings_overlay.json`.
-`firmware/tests/test_notemap.py` fails if that overlay and `data/led_map.csv` disagree,
+`firmware/tests/test_notemap.py` fails if that overlay and `firmware/config/led_map.csv` disagree,
 so the two cannot silently drift.
 
 ### 2.2 Geometry used in the LED-selection reasoning (§4) — at the original 164.1 mm assumption
@@ -226,7 +226,7 @@ The stock formula also overruns: it asks for LED index **176** on a 176-LED stri
 indices 0–175).
 
 Fix: the stock code already has a user-editable piecewise `note_offsets` table (meant to
-be hand-nudged in the web UI). `tools/gen_map.py` generates that table analytically from
+be hand-nudged in the web UI). `software/tools/gen_map.py` generates that table analytically from
 the measured octave span instead — building the tail-line geometry, picking the strip
 origin that minimises worst-case error, and emitting both a full per-note LUT
 (`led_map.csv` / `led_map.json`: tail centre, tail width, primary LED, LEDs inside each
@@ -487,5 +487,5 @@ injection.
 - **Black-key geometry** (§2.2): width 9.5–11 mm and rise 10–12.5 mm above white-key
   surface remain ASSUMED, not directly measured.
 
-Entrance: [index](index.md) · related: [decisions](decisions.md) · [log](../log.md) · [firmware](firmware.md) · [score](score.md) ·
+Entrance: [index](index.md) · related: [decisions](decisions.md) · [log](log.md) · [firmware](firmware.md) · [score](score.md) ·
 [provenance](provenance.md)

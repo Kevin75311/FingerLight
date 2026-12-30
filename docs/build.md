@@ -29,7 +29,7 @@ one is the assumption the next one rests on.
 | what the bar should look like lit | [simulation](simulation.md) |
 | the touchscreen app | [app](app.md) |
 | flashing the Pi, the panel, the kiosk | [pi-setup](pi-setup.md) |
-| what happened, session by session | [log](../log.md) |
+| what happened, session by session | [log](log.md) |
 
 ## The short route: one smoke run
 
@@ -38,14 +38,14 @@ and leaves a report:
 
 ```
 sudo systemctl stop fingerlight          # the app holds SPI and the MIDI port
-python3 tools/hw/smoke.py                # preflight, 3 strip patterns, all 88 keys
+python3 firmware/hw/smoke.py                # preflight, 3 strip patterns, all 88 keys
 sudo systemctl start fingerlight
 ```
 
 It asks yes/no after each strip pattern, then lights every key you play through the real
 map until all 88 have been heard. **Pass:** every step PASS — no dead key, no stuck key, no
 out-of-range note. It also reports the velocity range, whether the sustain pedal arrived,
-and the Pi-side note → LED time. Paste its closing block into [log](../log.md); the full result is
+and the Pi-side note → LED time. Paste its closing block into [log](log.md); the full result is
 in `~/.fingerlight/smoke-report.json`. Then fix any off-centre keys on the touchscreen:
 Settings → *Calibrate keys…* ([app](app.md) §9).
 
@@ -55,8 +55,8 @@ run fails and you need to know where.
 ## 0. Before you open a box
 
 ```
-python tools/hw/ws2812_spi.py --selftest      # encoder, no hardware needed
-python tools/hw/preflight.py                  # the Pi itself
+python firmware/hw/ws2812_spi.py --selftest      # encoder, no hardware needed
+python firmware/hw/preflight.py                  # the Pi itself
 ```
 
 Two things to confirm while the parts are still returnable:
@@ -70,23 +70,23 @@ Flashing the card and bringing up the touchscreen come first: [pi-setup](pi-setu
 step is its §5.
 
 ```
-bash tools/hw/setup_pi.sh            # dry run, prints what it would change
-bash tools/hw/setup_pi.sh --apply
+bash firmware/hw/setup_pi.sh            # dry run, prints what it would change
+bash firmware/hw/setup_pi.sh --apply
 sudo reboot                          # if SPI or the buffer changed
-python3 tools/hw/preflight.py        # must be all PASS
+python3 firmware/hw/preflight.py        # must be all PASS
 ```
 
 **Pass:** `preflight.py` reports 0 failures. It checks the board, `/dev/spidev0.0`,
 the `spidev.bufsiz` kernel parameter, your group membership, every Python package the
-tests import, and that `data/led_map.json` still says 176 LEDs.
+tests import, and that `firmware/config/led_map.json` still says 176 LEDs.
 
 ## 2. Inputs, before anything glows
 
 ```
-python3 tools/hw/midi_test.py ports      # the piano should appear
-python3 tools/hw/midi_test.py watch      # play: notes and CC 64 should stream
-python3 tools/hw/mic_test.py devices
-python3 tools/hw/mic_test.py level --seconds 5
+python3 firmware/hw/midi_test.py ports      # the piano should appear
+python3 firmware/hw/midi_test.py watch      # play: notes and CC 64 should stream
+python3 firmware/hw/mic_test.py devices
+python3 firmware/hw/mic_test.py level --seconds 5
 ```
 
 **Pass:** every key you press prints once, with the right note name; the mic reports a
@@ -100,12 +100,13 @@ series at the strip input, **1000 µF** across the first injection point, ground
 at one point. The Pi gets its own USB-C PD supply.
 
 ```
-python3 tools/hw/led_test.py stages      # what each stage proves
-python3 tools/hw/led_test.py first
-python3 tools/hw/led_test.py walk
-python3 tools/hw/led_test.py count
-python3 tools/hw/led_test.py order
-python3 tools/hw/led_test.py current --pct 25
+python3 firmware/hw/led_test.py stages      # what each stage proves
+python3 firmware/hw/led_test.py first
+python3 firmware/hw/led_test.py walk
+python3 firmware/hw/led_test.py count
+python3 firmware/hw/led_test.py order
+python3 firmware/hw/led_test.py current --pct 25
+python3 firmware/hw/led_test.py steady --fps 0 --secs 20     # back-to-back frames: must not flicker
 ```
 
 Each stage prints what you should **see**. Where they disagree with reality, that is the
@@ -118,6 +119,8 @@ finding:
 | red shows green | wire order is not GRB — pass `--order RGB` and note it |
 | `count` blue is not the last LED | the strip is not 176 LEDs; fix the strip, not the map |
 | far end dim or pink at 25 % | voltage drop — inject power at the far end |
+| `steady` flickers: LED 0 flashes green, random colours, LEDs blink off | frames run together or a stray bit leads a frame. The driver wraps every frame in 300 µs of low (WS2812B-V5 needs 280 µs to latch); `--reset-us 60` reproduces the old wire for comparison. Still flickering at 300 → level shifter, ground or the 330 Ω — hardware, not timing |
+| `the LED strip is already in use by …` | the app (or another test) holds the strip: `sudo systemctl stop fingerlight` first |
 
 **Pass:** all six stages match what they said to look for, and the current at 25 % white is
 near the ~2.6 A the stage predicts.
@@ -128,8 +131,8 @@ Tape the strip down temporarily, aligned so **LED 0's centre sits 4.475 mm right
 left edge** (tape origin 1.003 mm + half of the 6.9444 mm pitch).
 
 ```
-python3 tools/hw/led_test.py map A0 C4 C8
-python3 tools/hw/led_test.py sweep --ms 40
+python3 firmware/hw/led_test.py map A0 C4 C8
+python3 firmware/hw/led_test.py sweep --ms 40
 ```
 
 **Pass:** each lit pair sits over its own key, and the sweep tracks the key centres from
@@ -147,7 +150,7 @@ saved as the default: Settings → *Calibrate keys…* ([app](app.md) §9).
   being an assumption.
 - Note the actual current at 25 % and 100 % white — the BOM's 8 A sizing is calculated,
   not measured.
-- Write down anything that surprised you in [log](../log.md), same day.
+- Write down anything that surprised you in [log](log.md), same day.
 
 ## What is known to be unverified
 
@@ -158,4 +161,4 @@ checked (`--selftest`), which narrows a failure to wiring, timing or the library
 
 ## See also
 
-[index](index.md) · [hardware](hardware.md) · [decisions](decisions.md) · [firmware](firmware.md) · [simulation](simulation.md) · [app](app.md) · [log](../log.md)
+[index](index.md) · [hardware](hardware.md) · [decisions](decisions.md) · [firmware](firmware.md) · [simulation](simulation.md) · [app](app.md) · [log](log.md)

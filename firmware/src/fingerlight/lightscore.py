@@ -1,5 +1,5 @@
 """Reader for the light-score format (v1).  The Part 2 side of the Part 2 <-> Part 3
-contract defined in `lightscore/schema/lightscore-v1.schema.json`.
+contract defined in `software/lightscore/schema/lightscore-v1.schema.json`.
 
 Deliberately stdlib-only and tolerant of nothing: a malformed score should fail here,
 loudly, on the PC or at load time on the Pi -- never halfway through a practice session.

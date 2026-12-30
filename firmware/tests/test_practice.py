@@ -1,6 +1,6 @@
 """Tests for the light-score reader and the practice state machine (A0 consumer, B3).
 
-Driven by the real fixtures in `lightscore/examples/`, not by synthetic data invented
+Driven by the real fixtures in `software/lightscore/examples/`, not by synthetic data invented
 here -- so these tests also assert that the Part 3 contract is actually consumable by
 Part 2, which is the thing a schema alone cannot prove.
 """
@@ -23,8 +23,8 @@ from fingerlight.notemap import StripSettings, note_to_leds  # noqa: E402
 from fingerlight.practice import PracticeSession  # noqa: E402
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SCALE = os.path.join(_ROOT, "lightscore", "examples", "c-major-scale-rh.lightscore.json")
-CHORDS = os.path.join(_ROOT, "lightscore", "examples", "two-hand-chords.lightscore.json")
+SCALE = os.path.join(_ROOT, "software", "lightscore", "examples", "c-major-scale-rh.lightscore.json")
+CHORDS = os.path.join(_ROOT, "software", "lightscore", "examples", "two-hand-chords.lightscore.json")
 
 
 @pytest.fixture(scope="module")

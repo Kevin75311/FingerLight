@@ -24,7 +24,7 @@ gap vs. all three surveyed tools below.
 `LICENSE`; a stray `license.txt` also exists, marked "Unknown" by GitHub but
 not authoritative — MIT applies).
 
-**What it is:** a Flask demo (`app/`) over a single Python module,
+**What it is:** a Flask demo (`software/app/`) over a single Python module,
 `guitar_util.py` (~75 lines, Python 2 — uses `sys.maxint` and
 `dict.iteritems()`, will not run under Python 3 without porting). Solves
 **monophonic** melody fingering only — one note at a time, no chords/polyphony.

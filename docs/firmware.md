@@ -18,7 +18,7 @@ python -m pytest firmware/tests -q
 Code lives in `firmware/`, sitting **above** upstream Piano-LED-Visualizer's LED driver.
 Upstream is a read-only reference, cloned at `C:\Users\Kevin\dev\Piano-LED-Visualizer`
 (pinned `b502ad67`, 2026-08-30) — deliberately **outside** Box, because it was first
-cloned into `external/` and Box renamed the folder to `external (jykevinhuang@ucla.edu)`,
+cloned into `software/external/` and Box renamed the folder to `external (jykevinhuang@ucla.edu)`,
 its conflict marker for a `.git` directory it cannot sync. A re-clonable reference
 doesn't belong in Box.
 
@@ -49,15 +49,15 @@ web UI and main loop on a real Zero 2 W.
 `notemap.py:1` states the point precisely: **we do not fork upstream's LED driver.**
 Upstream's `get_note_position` (`lib/functions.py:528` in the pinned clone) is
 transcribed **verbatim** at `notemap.py:72`, then fed the `shift` and `note_offsets`
-that `tools/gen_map.py` derives analytically from M1 (164.8 mm). Read out through
+that `software/tools/gen_map.py` derives analytically from M1 (164.8 mm). Read out through
 `note_to_leds` (`notemap.py:91`), `verify_against_map` (`notemap.py:150`) checks the
-result against `data/led_map.csv`: **all 88 notes match, 0 mismatches.** The correction
+result against `firmware/config/led_map.csv`: **all 88 notes match, 0 mismatches.** The correction
 ships as settings, not a driver fork — D-08 confirmed empirically.
 
 **Where the settings actually live:** `firmware/config/settings_overlay.json` holds the
-generated `shift` and `note_offsets`, and is written by `tools/gen_map.py` — never by
+generated `shift` and `note_offsets`, and is written by `software/tools/gen_map.py` — never by
 hand. If M1 is ever re-measured, re-run the generator and let it rewrite that file;
-editing the overlay directly puts it out of step with `data/led_map.csv`, and
+editing the overlay directly puts it out of step with `firmware/config/led_map.csv`, and
 `verify_against_map` is what will catch you.
 
 Three settings variants, measured against the 88-row map:
@@ -107,7 +107,7 @@ play), and the cursor advances only when every pitch in it is held. Partial chor
 lit. A wrong note — one not in the current event — is reported as an error but is **not
 fatal** and does not advance the cursor; rolling a chord is not penalised. The current
 event always wins a pixel collision against the preview. Driven by the real fixtures in
-`lightscore/examples/`, so the tests also prove the Part 3 contract is consumable by
+`software/lightscore/examples/`, so the tests also prove the Part 3 contract is consumable by
 Part 2.
 
 **Preview depth is open question Q-06 and stays a parameter**: `preview: int = 1`
@@ -171,7 +171,7 @@ concept; revisit if that changes.
 
 ## B6 — audio verification (D-16): benchmarked, not measured on the Pi
 
-`audio.py:1`, `tools/bench_audio.py`, tests in `firmware/tests/test_audio.py`. This
+`audio.py:1`, `software/tools/bench_audio.py`, tests in `firmware/tests/test_audio.py`. This
 replaces an earlier assumption ("audio verification runs in realtime on a Zero 2 W",
 argued from operation count, never benchmarked) with a measured PC number and an
 explicit, sourced extrapolation.
@@ -209,7 +209,7 @@ prevent. **Measured limitation:** adjacent semitones are not separable below ~81
 frames at 22050 Hz (~371 ms); they are not separable at 2048 samples (~93 ms) — a
 frequency-resolution/latency trade-off, not a logic bug.
 
-**Measured: PC numbers.** `python tools/bench_audio.py`, this PC (12th Gen Intel Core
+**Measured: PC numbers.** `python software/tools/bench_audio.py`, this PC (12th Gen Intel Core
 i5-12400F, numpy 1.26.4, Windows 11), swept over sample rate {16000, 22050, 44100} Hz ×
 frame size {2048, 4096, 8192} samples × candidate count {1, 3, 5, 10} — a 36-point sweep,
 worst case (every candidate actually sounding, no early exit):
@@ -230,7 +230,7 @@ margin over the 15–25× extrapolation below — which is the point: **the conc
 depend on the extrapolation being right.** Quote the ~76×, not the milliseconds.
 
 **Extrapolated: Zero 2 W estimate — NOT measured on the actual hardware.**
-`tools/bench_audio.py` applies a stated **15× (optimistic) to 25× (pessimistic)** scaling
+`software/tools/bench_audio.py` applies a stated **15× (optimistic) to 25× (pessimistic)** scaling
 factor, read off published Geekbench 5 single-core scores for the two chip classes
 (Cortex-A53 @ ~1 GHz: ~85–95; this PC's 12th-gen Core i5 class: ~1750–1850) — a per-core
 throughput ratio, not clock speed, because IPC and NEON-vs-AVX2 vector width matter more
@@ -249,7 +249,7 @@ realtime factor **0.31** — still comfortably under 1.0.
 4. Says nothing about capture-side latency (audio buffer sizes, USB audio driver
    overhead) — only the analysis function's own CPU time.
 
-**What would settle it for real:** run `python tools/bench_audio.py` on the actual
+**What would settle it for real:** run `python software/tools/bench_audio.py` on the actual
 Zero 2 W and compare its printed CPU/numpy header line against the PC numbers above. If
 the measured realtime factor at the representative point comes in under roughly 0.5
 (headroom for the LED driver, MIDI ingest and practice loop sharing the same core), B6 is
@@ -276,5 +276,5 @@ manufacture from a PC.
   not in code.
 
 See [hardware](hardware.md) for the build side, [score](score.md) for the Part 3 contract this consumes,
-[decisions](decisions.md) for D-06/D-08/D-12/D-13/D-16/D-17/D-18, and [log](../log.md) for session history.
+[decisions](decisions.md) for D-06/D-08/D-12/D-13/D-16/D-17/D-18, and [log](log.md) for session history.
 [index](index.md) · [provenance](provenance.md)

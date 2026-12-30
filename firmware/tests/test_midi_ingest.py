@@ -25,7 +25,7 @@ from fingerlight.notemap import StripSettings  # noqa: E402
 from fingerlight.practice import PracticeSession  # noqa: E402
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-SCALE = os.path.join(_ROOT, "lightscore", "examples", "c-major-scale-rh.lightscore.json")
+SCALE = os.path.join(_ROOT, "software", "lightscore", "examples", "c-major-scale-rh.lightscore.json")
 
 
 def note_on(pitch, vel=100):

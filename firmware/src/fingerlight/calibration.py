@@ -15,7 +15,7 @@ using three anchors instead of one:
   assumes.  Every anchor is off by the *same* distance.  Fix: one integer ``shift``.
 * **Scale** -- M1 itself is wrong, so the map's key pitch is wrong.  The error grows
   linearly across the board: near zero at one end, largest at the other.  Fix: re-run
-  ``tools/gen_map.py`` with a corrected octave span.  A ``shift`` cannot fix this, and
+  ``software/tools/gen_map.py`` with a corrected octave span.  A ``shift`` cannot fix this, and
   applying one would just move the error from one end of the keyboard to the other.
 
 ``solve()`` fits ``error_mm = a + b * position_mm`` over the anchors and reports both:
@@ -177,7 +177,7 @@ def solve(
     elif scale_significant:
         verdict = (
             "SCALE error of %+.2f%% -- the octave span is wrong, not the placement. "
-            "Re-run `python tools/gen_map.py %.2f` and update settings_overlay.json. "
+            "Re-run `python software/tools/gen_map.py %.2f` and update settings_overlay.json. "
             "A shift cannot fix this; it would only move the error to the other end "
             "of the keyboard." % (b * 100.0, suggested_span)
         )

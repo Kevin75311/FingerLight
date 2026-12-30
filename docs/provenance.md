@@ -49,7 +49,7 @@ Two earlier decisions cited the wrong licence as part of their reasoning:
 - **D-01** listed "wanting a non-GPL product" as a condition that would reverse a choice.
   Moot: the product was never GPL-encumbered.
 
-Both corrections, and the seven-place doc sweep, are logged in [log](../log.md) under
+Both corrections, and the seven-place doc sweep, are logged in [log](log.md) under
 2026-09-16. See [decisions](decisions.md) for D-01 and D-23 in full.
 
 ## Bucket 1 — from Piano-LED-Visualizer (upstream, MIT)
@@ -63,7 +63,7 @@ it in is the main remaining work.
 | Item | Where in this repo | Relationship | Evidence |
 |---|---|---|---|
 | Note→LED position formula | `firmware/src/fingerlight/notemap.py:72-88`, `get_note_position()` | TRANSCRIBED | upstream `lib/functions.py:528-545`; diffed below |
-| LED position, actual firmware use | not yet present | SETTINGS-ONLY (planned) | `data/led_map.csv`, 88/88 notes match; see below |
+| LED position, actual firmware use | not yet present | SETTINGS-ONLY (planned) | `firmware/config/led_map.csv`, 88/88 notes match; see below |
 | ~~`rpi_ws281x` strip driver~~ | not yet present | **DROPPED 2026-09-22 (D-28)** — the library cannot drive a Pi 5; the bar will be driven by SPI-encoded bytes on GPIO10 | `docs/02-upstream-baseline.md:113` (source note, being retired) |
 | MIDI port discovery/recovery (`lib/midiports.py`) | not yet present | VENDORED (planned reuse) | upstream `find_and_set_piano`:294, `_recover_piano_output`:267 |
 | MIDI hot path (`lib/midi_event_processor.py`) | not yet present | VENDORED (planned reuse) | upstream `process_midi_events`:40 |
@@ -130,9 +130,9 @@ ships as two values upstream's own settings schema already accepts:
 - `shift = -1` (upstream default: `0`)
 - `note_offsets = [[47, 1], [79, 1]]` (upstream default: `[[92, 2], [55, 1]]`)
 
-No line of `get_note_position` changes. `tools/gen_map.py` derives these values
+No line of `get_note_position` changes. `software/tools/gen_map.py` derives these values
 analytically from the measured octave span, and `notemap.py`'s `verify_against_map()`
-confirms all 88 notes (A0–C8) reproduce `data/led_map.csv` with **0 mismatches** — the
+confirms all 88 notes (A0–C8) reproduce `firmware/config/led_map.csv` with **0 mismatches** — the
 transcribed copy and the generated settings agree completely.
 
 ## Bucket 2 — from ScoreForge (owner's own prior project, no licence constraint)
@@ -140,23 +140,23 @@ transcribed copy and the generated settings agree completely.
 ScoreForge (formerly "Guitar Tab Generator") is a local audio→score pipeline: Demucs
 (`htdemucs_6s`) separates a piano stem, a bytedance transcription model (Basic Pitch as
 fallback) turns it into MIDI, cleanup passes fix transcriber artifacts, and MuseScore can
-render an optional PDF. It is vendored whole under `scoreforge/` and is **not yet wired**
+render an optional PDF. It is vendored whole under `software/scoreforge/` and is **not yet wired**
 into the new score compiler.
 
 | Item | Where in this repo | Relationship | Evidence |
 |---|---|---|---|
-| Whole ScoreForge tree | `scoreforge/` | VENDORED, not wired in | vendored 2026-09-15 from `ScoreForge.zip` |
-| Piano fingering DP structure | `score/src/fingerlight_score/fingering.py` | PORTED-STRUCTURE | see below |
-| MIDI note-merge, tempo-octave fix | not yet wired (planned reuse) | VENDORED (planned) | `scoreforge/src/scoreforge/tab.py:348,401` |
-| Grand-staff MIDI writer | not yet wired (planned reuse) | VENDORED (planned) | `scoreforge/src/scoreforge/tab.py:999` |
-| Pipeline/progress-callback skeleton | not yet wired (planned reuse) | VENDORED (planned) | `scoreforge/src/scoreforge/pipeline.py:47` |
-| Audio→MIDI 4th input path | not yet wired (planned reuse) | VENDORED (planned) | `scoreforge/src/scoreforge/transcribe.py:128`, `separate.py:26,35` |
-| MusicXML ingest | `score/src/fingerlight_score/musicxml.py` | NEW | ScoreForge has no MusicXML reader |
-| OMR (PDF/photo → score) | `score/src/fingerlight_score/omr.py` | NEW | ScoreForge has no OMR at all |
+| Whole ScoreForge tree | `software/scoreforge/` | VENDORED, not wired in | vendored 2026-09-15 from `ScoreForge.zip` |
+| Piano fingering DP structure | `software/score/src/fingerlight_score/fingering.py` | PORTED-STRUCTURE | see below |
+| MIDI note-merge, tempo-octave fix | not yet wired (planned reuse) | VENDORED (planned) | `software/scoreforge/src/scoreforge/tab.py:348,401` |
+| Grand-staff MIDI writer | not yet wired (planned reuse) | VENDORED (planned) | `software/scoreforge/src/scoreforge/tab.py:999` |
+| Pipeline/progress-callback skeleton | not yet wired (planned reuse) | VENDORED (planned) | `software/scoreforge/src/scoreforge/pipeline.py:47` |
+| Audio→MIDI 4th input path | not yet wired (planned reuse) | VENDORED (planned) | `software/scoreforge/src/scoreforge/transcribe.py:128`, `separate.py:26,35` |
+| MusicXML ingest | `software/score/src/fingerlight_score/musicxml.py` | NEW | ScoreForge has no MusicXML reader |
+| OMR (PDF/photo → score) | `software/score/src/fingerlight_score/omr.py` | NEW | ScoreForge has no OMR at all |
 
 ### The fingering DP: a port, not an import
 
-**VERIFIED** — grepped every non-relative import across all of `score/src`:
+**VERIFIED** — grepped every non-relative import across all of `software/score/src`:
 
 ```
 emit.py:      json, os, pathlib.Path, typing
@@ -172,17 +172,17 @@ omr.py:       os, shutil, subprocess, tempfile, zipfile, dataclasses, fractions,
 
 Every import is stdlib. The one non-stdlib name, `defusedxml`, is a soft dependency —
 both `musicxml.py` and `omr.py` try it first and fall back to the stdlib
-`xml.etree.ElementTree` on `ImportError`. `score/src` never imports `scoreforge`,
+`xml.etree.ElementTree` on `ImportError`. `software/score/src` never imports `scoreforge`,
 `guitarpro`, or any ML dependency. This is by design, stated in
-`score/src/fingerlight_score/fingering.py`'s own module docstring: "NOT a code import:
+`software/score/src/fingerlight_score/fingering.py`'s own module docstring: "NOT a code import:
 this module is stdlib-only and must never import `scoreforge` (it pulls in
 `guitarpro`/`basic_pitch` and pins Python <3.12; the ambient interpreter here is
 3.12.7)." Because the DP is a port rather than an import, ScoreForge's `guitarpro`
-dependency and its Python `<3.11` pin (`scoreforge/pyproject.toml` — Demucs pins
+dependency and its Python `<3.11` pin (`software/scoreforge/pyproject.toml` — Demucs pins
 `torchaudio<2.1`, Basic Pitch pins `tensorflow<2.15.1`, neither has cp312+ wheels) never
-apply to `score/`, which is why the score compiler runs on the ambient Python 3.12.7.
+apply to `software/score/`, which is why the score compiler runs on the ambient Python 3.12.7.
 
-`fingering.py`'s structure follows `scoreforge/src/scoreforge/tab.py:245`
+`fingering.py`'s structure follows `software/scoreforge/src/scoreforge/tab.py:245`
 (`assign_frets`): group simultaneous notes into chord events, enumerate a bounded set of
 candidate voicings per event, run a forward DP with a pairwise transition cost between
 consecutive events, backtrack for the cheapest global path. Same shape, different state:
@@ -208,13 +208,13 @@ No upstream or ScoreForge equivalent exists for any of these.
 
 | Item | Where in this repo | Evidence |
 |---|---|---|
-| Analytic `shift`/`note_offsets` generator | `tools/gen_map.py` | derives settings from measured octave span |
+| Analytic `shift`/`note_offsets` generator | `software/tools/gen_map.py` | derives settings from measured octave span |
 | 2-LED hand+finger colour encoding | `firmware/src/fingerlight/notemap.py`, `note_to_leds()` | hand pixel + finger pixel per key, D-12 |
 | Device-independent light-score format | `docs/score/lightscore-format.md` | LED indices deliberately not stored |
-| Hand assignment (L/R) | `score/src/fingerlight_score/hands.py` | no analogue in guitar tab or upstream |
-| MusicXML ingest | `score/src/fingerlight_score/musicxml.py` | ScoreForge has no MusicXML reader |
-| OMR arm (PDF/photo → score) | `score/src/fingerlight_score/omr.py` | ScoreForge has no OMR; D-04 gap |
-| MIDI ingest as a direct input | `score/src/fingerlight_score/` | new input path alongside the audio one |
+| Hand assignment (L/R) | `software/score/src/fingerlight_score/hands.py` | no analogue in guitar tab or upstream |
+| MusicXML ingest | `software/score/src/fingerlight_score/musicxml.py` | ScoreForge has no MusicXML reader |
+| OMR arm (PDF/photo → score) | `software/score/src/fingerlight_score/omr.py` | ScoreForge has no OMR; D-04 gap |
+| MIDI ingest as a direct input | `software/score/src/fingerlight_score/` | new input path alongside the audio one |
 | Score-informed audio verification | `docs/firmware/audio-verification-benchmark.md` | no prior art |
 | Calibration mode (A0/C4/C8 confirm) | planned, not yet present | upstream has no calibration step |
 | Practice state machine | planned, extends upstream's loop | upstream has per-hand colour only, no fingering |
@@ -234,7 +234,7 @@ No upstream or ScoreForge equivalent exists for any of these.
 Kept at full granularity because this is the working reference for the next job — wiring
 the firmware to upstream — and a map without line anchors is not a map. Upstream paths are
 relative to `C:\Users\Kevin\dev\Piano-LED-Visualizer` at pin `b502ad67`; ScoreForge paths
-to `scoreforge/src/scoreforge/`.
+to `software/scoreforge/src/scoreforge/`.
 
 ### Upstream — what each file does, and what we do with it
 
@@ -280,4 +280,4 @@ from noahbaculi/guitar-tab-generator (stated in the survey and in `tab.py` comme
 chord detection is guitar-only (`pipeline.py:146`).
 
 See [index](index.md) for the project map, [decisions](decisions.md) for D-01/D-08/D-12/D-15/D-23 in full,
-and [log](../log.md) for the 2026-09-16 licence-correction entry.
+and [log](log.md) for the 2026-09-16 licence-correction entry.

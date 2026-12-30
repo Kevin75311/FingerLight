@@ -10,7 +10,7 @@ full white key to itself.  Upstream's uniform assumption therefore drifts, and a
 of the board it asks for LED 176 on a 176-LED strip -- an index that does not exist.
 
 The fix is not to rewrite the function.  It is to feed it the right `shift` and
-`note_offsets`, which `tools/gen_map.py` derives analytically from the measured octave
+`note_offsets`, which `software/tools/gen_map.py` derives analytically from the measured octave
 span.  `verify_against_map()` below proves the two agree on all 88 notes, so the
 correction is a *settings* change (decision D-08).
 
@@ -31,7 +31,7 @@ MIDI_MIN = 21
 MIDI_MAX = 108
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-DEFAULT_MAP_CSV = os.path.join(_REPO_ROOT, "data", "led_map.csv")
+DEFAULT_MAP_CSV = os.path.join(_REPO_ROOT, "firmware", "config", "led_map.csv")
 DEFAULT_SETTINGS = os.path.join(
     _REPO_ROOT, "firmware", "config", "settings_overlay.json"
 )
@@ -41,7 +41,7 @@ DEFAULT_SETTINGS = os.path.join(
 class StripSettings:
     """The handful of upstream settings that define the mapping.
 
-    These are exactly the values `tools/gen_map.py` emits, and exactly the values that
+    These are exactly the values `software/tools/gen_map.py` emits, and exactly the values that
     go into Piano-LED-Visualizer's own `config/settings.xml`.  Keeping them in one
     frozen object means the overlay file, the tests and the firmware cannot disagree.
     """
@@ -170,7 +170,7 @@ def load_map_rows(path: str = DEFAULT_MAP_CSV) -> list[dict]:
 def verify_against_map(
     s: StripSettings, rows: Sequence[dict] | None = None
 ) -> MapCheck:
-    """Does upstream's formula, fed these settings, reproduce `data/led_map.csv`?
+    """Does upstream's formula, fed these settings, reproduce `firmware/config/led_map.csv`?
 
     This is the acceptance test for decision D-08, and the reason the correction can
     ship as settings rather than as a driver fork.  It also catches the two failure
